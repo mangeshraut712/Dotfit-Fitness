@@ -18,10 +18,13 @@ export type ContactPlan = (typeof CONTACT_PLANS)[number];
 
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u;
 
-/** Accepts a phone that contains 10–15 digits and no other characters. */
+/**
+ * Accepts a phone that contains 10–15 digits and no other characters. A "+" is
+ * only meaningful as the first character (the country-code marker).
+ */
 export function isValidPhone(input: string): boolean {
   const trimmed = input.trim();
-  if (!/^[+0-9()\s.-]+$/.test(trimmed)) return false;
+  if (!/^\+?[0-9()\s.-]+$/.test(trimmed)) return false;
   const digits = trimmed.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 15;
 }
