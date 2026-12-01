@@ -7,6 +7,20 @@ export function csvCell(value: string | number | null | undefined): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
+/**
+ * A phone like "+91 95272 37213" starts with "+", which csvCell treats as a
+ * formula prefix and exports as "'+91 ...". The apostrophe is only a text marker
+ * when typed into a spreadsheet; in an imported CSV it shows up as a literal
+ * character. A value made only of "+", digits and phone punctuation cannot form
+ * a formula, so quote it as-is.
+ */
+const PHONE_LIKE = /^\+[\d\s().-]+$/;
+
+export function csvPhoneCell(phone: string | null | undefined): string {
+  const text = phone == null ? "" : String(phone);
+  return PHONE_LIKE.test(text) ? `"${text}"` : csvCell(text);
+}
+
 export type CsvLead = {
   id: number;
   name: string;
@@ -24,7 +38,7 @@ export function leadsToCsv(leads: CsvLead[], formatDate: (iso: string) => string
     [
       csvCell(lead.id),
       csvCell(lead.name),
-      csvCell(lead.phone),
+      csvPhoneCell(lead.phone),
       csvCell(lead.email),
       csvCell(lead.plan),
       csvCell(lead.status),
