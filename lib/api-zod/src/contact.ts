@@ -47,7 +47,12 @@ export const contactSubmissionSchema = z.object({
   plan: z.enum(CONTACT_PLANS, { message: "Select a valid plan" }),
   message: z
     .union([
-      z.string().trim().max(1000, "Message must be 1000 characters or fewer"),
+      z
+        .string()
+        .trim()
+        .max(1000, "Message must be 1000 characters or fewer")
+        // Postgres text columns cannot store a NUL byte (the insert would 500).
+        .refine((value) => !value.includes("\u0000"), "Message contains invalid characters"),
       z.null(),
     ])
     .optional(),
