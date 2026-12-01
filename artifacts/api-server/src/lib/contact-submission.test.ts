@@ -27,6 +27,14 @@ describe("contact submission validation", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("allows + only as the leading country-code marker", () => {
+    expect(isValidPhone("+91 95272 37213")).toBe(true);
+    expect(isValidPhone("98765+43210")).toBe(false);
+    expect(isValidPhone("+++++1234567890")).toBe(false);
+    expect(isValidPhone("1234567890+")).toBe(false);
+    expect(contactSubmissionSchema.safeParse({ ...valid, phone: "98765+43210" }).success).toBe(false);
+  });
+
   it("rejects markup in the name", () => {
     const parsed = contactSubmissionSchema.safeParse({ ...valid, name: "<script>alert(1)</script>" });
     expect(parsed.success).toBe(false);
