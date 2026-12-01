@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { GUIDE_CANONICAL, HOME_CANONICAL } from "./page-meta.ts";
+import { ADMIN_PAGE_META, GUIDE_CANONICAL, HOME_CANONICAL } from "./page-meta.ts";
 
 /** Client routes that GitHub Pages would otherwise answer with 404. */
 export const PAGES_ROUTES = ["guide", "admin"] as const;
@@ -16,6 +16,13 @@ const ROUTE_CANONICAL: Partial<Record<(typeof PAGES_ROUTES)[number], string>> = 
  * site, not the URL of the page it is embedded in, so it deliberately keeps `HOME_CANONICAL`.
  */
 function shellForRoute(html: string, route: (typeof PAGES_ROUTES)[number]): string {
+  if (route === "admin") {
+    // Crawlers can read the static page without running the React route.
+    return html.replace(
+      '<meta name="robots" content="index, follow" />',
+      `<meta name="robots" content="${ADMIN_PAGE_META.robots}" />`,
+    );
+  }
   const canonical = ROUTE_CANONICAL[route];
   if (!canonical) return html;
   return html
