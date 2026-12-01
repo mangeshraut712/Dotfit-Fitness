@@ -24,4 +24,16 @@ describe("lead CSV export", () => {
     expect(csv).toContain('"He said ""hi"""');
     expect(csv.startsWith("ID,Name,Phone,Email,Plan,Status,Message,Submitted At")).toBe(true);
   });
+
+  it("keeps a +-prefixed phone number as-is but still neutralizes a formula in the phone column", () => {
+    const row = (phone: string) =>
+      leadsToCsv(
+        [{ id: 1, name: "A B", phone, email: "a@b.co", plan: "1 Month", status: "New", createdAt: "x" }],
+        (s) => s,
+      );
+    expect(row("+919527237213")).toContain(',"+919527237213",');
+    expect(row("+91 (952) 723-7213")).toContain(',"+91 (952) 723-7213",');
+    expect(row("+1+1")).toContain(`,"'+1+1",`);
+    expect(row("+cmd|' /C calc'!A0")).toContain(`,"'+cmd|' /C calc'!A0",`);
+  });
 });
