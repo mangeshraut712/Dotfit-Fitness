@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, leadsToCsv } from "./csv";
+import { csvCell, csvPhoneCell, leadsToCsv } from "./csv";
 
 describe("lead CSV export", () => {
   it("escapes quotes and neutralizes spreadsheet formulas", () => {
@@ -25,15 +25,26 @@ describe("lead CSV export", () => {
     expect(csv.startsWith("ID,Name,Phone,Email,Plan,Status,Message,Submitted At")).toBe(true);
   });
 
-  it("keeps a +-prefixed phone number as-is but still neutralizes a formula in the phone column", () => {
-    const row = (phone: string) =>
-      leadsToCsv(
-        [{ id: 1, name: "A B", phone, email: "a@b.co", plan: "1 Month", status: "New", createdAt: "x" }],
-        (s) => s,
-      );
-    expect(row("+919527237213")).toContain(',"+919527237213",');
-    expect(row("+91 (952) 723-7213")).toContain(',"+91 (952) 723-7213",');
-    expect(row("+1+1")).toContain(`,"'+1+1",`);
-    expect(row("+cmd|' /C calc'!A0")).toContain(`,"'+cmd|' /C calc'!A0",`);
+  it.each([
+    "+1-202-555-0123",
+    "+123456789012345",
+    "+919527237213",
+    "+91 (952) 723-7213",
+    "001234567890123",
+    "-1234567890",
+    "=1+2",
+    "+1+1",
+    "@SUM(1,2)",
+  ])("exports %s as spreadsheet text without an apostrophe", (phone) => {
+    const csv = leadsToCsv(
+      [{ id: 1, name: "A B", phone, email: "a@b.co", plan: "1 Month", status: "New", createdAt: "x" }],
+      (s) => s,
+    );
+    expect(csv).toContain(`,"\t${phone}",`);
+  });
+
+  it("quotes embedded delimiters and keeps empty phone cells empty", () => {
+    expect(csvPhoneCell('a,"b"\nc')).toBe('"\ta,""b""\nc"');
+    for (const phone of ["", null, undefined]) expect(csvPhoneCell(phone)).toBe('""');
   });
 });

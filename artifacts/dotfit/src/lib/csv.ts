@@ -8,17 +8,16 @@ export function csvCell(value: string | number | null | undefined): string {
 }
 
 /**
- * A phone like "+91 95272 37213" starts with "+", which csvCell treats as a
- * formula prefix and exports as "'+91 ...". The apostrophe is only a text marker
- * when typed into a spreadsheet; in an imported CSV it shows up as a literal
- * character. A value made only of "+", digits and phone punctuation cannot form
- * a formula, so quote it as-is.
+ * This staff-facing CSV is intended for spreadsheet import. A leading tab inside
+ * the quoted phone field keeps identifiers (including + and leading zeros) as
+ * text without displaying an apostrophe. CSV has no column-type metadata: the
+ * tab remains part of the exported value and machine importers must account for
+ * it. Spreadsheet import settings differ; this is not a universal round-trip
+ * guarantee. Empty phones stay empty.
  */
-const PHONE_LIKE = /^\+[\d\s().-]+$/;
-
 export function csvPhoneCell(phone: string | null | undefined): string {
   const text = phone == null ? "" : String(phone);
-  return PHONE_LIKE.test(text) ? `"${text}"` : csvCell(text);
+  return text === "" ? '""' : `"\t${text.replace(/"/g, '""')}"`;
 }
 
 export type CsvLead = {
