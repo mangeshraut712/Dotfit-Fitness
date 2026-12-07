@@ -18,10 +18,13 @@ export type ContactPlan = (typeof CONTACT_PLANS)[number];
 
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u;
 
-/** Accepts a phone that contains 10–15 digits and no other characters. */
+/**
+ * Accepts a phone that contains 10–15 digits and no other characters. A "+" is
+ * only meaningful as the first character (the country-code marker).
+ */
 export function isValidPhone(input: string): boolean {
   const trimmed = input.trim();
-  if (!/^[+0-9()\s.-]+$/.test(trimmed)) return false;
+  if (!/^\+?[0-9()\s.-]+$/.test(trimmed)) return false;
   const digits = trimmed.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 15;
 }
@@ -47,7 +50,12 @@ export const contactSubmissionSchema = z.object({
   plan: z.enum(CONTACT_PLANS, { message: "Select a valid plan" }),
   message: z
     .union([
-      z.string().trim().max(1000, "Message must be 1000 characters or fewer"),
+      z
+        .string()
+        .trim()
+        .max(1000, "Message must be 1000 characters or fewer")
+        // Postgres text columns cannot store a NUL byte (the insert would 500).
+        .refine((value) => !value.includes("\u0000"), "Message contains invalid characters"),
       z.null(),
     ])
     .optional(),

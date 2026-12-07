@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - validation/dotfit-pr45-51
   pull_request:
     branches:
       - main

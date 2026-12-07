@@ -17,4 +17,8 @@ describe("whatsappNumber", () => {
   it("does not prefix 91 to another country's number", () => {
     expect(whatsappNumber("+1 415 555 0132")).toBe("14155550132");
   });
+
+  it("does not prefix 91 to a + number that happens to have 10 digits", () => {
+    expect(whatsappNumber("+65 8123 4567")).toBe("6581234567");
+  });
 });
