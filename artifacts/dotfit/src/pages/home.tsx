@@ -66,6 +66,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
+import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
 import { contactApiErrorMessage, whatsappHandoffUrl } from "@/lib/contact-handoff";
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
@@ -258,9 +259,7 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
     setResult(outcome.result);
   };
 
-  const bmiPercent = result
-    ? Math.min(100, Math.max(0, ((result.bmi - 10) / (45 - 10)) * 100))
-    : 0;
+  const bmiPercent = result ? bmiScalePercent(result.bmi) : 0;
 
   return (
     <div className="bg-white border-2 border-gray-100 p-8 md:p-12">
@@ -381,8 +380,7 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
               aria-hidden="true"
               className="relative h-3 rounded-full overflow-hidden mb-2"
               style={{
-                background:
-                  "linear-gradient(to right, #3b82f6 0%, #3b82f6 22%, #86c443 22%, #86c443 50%, #f59e0b 50%, #f59e0b 70%, #ef4444 70%, #ef4444 100%)",
+                background: bmiScaleGradient(),
               }}
             >
               {result && (
