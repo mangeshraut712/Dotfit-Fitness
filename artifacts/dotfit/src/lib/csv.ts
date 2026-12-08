@@ -7,6 +7,19 @@ export function csvCell(value: string | number | null | undefined): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
+/**
+ * This staff-facing CSV is intended for spreadsheet import. A leading tab inside
+ * the quoted phone field keeps identifiers (including + and leading zeros) as
+ * text without displaying an apostrophe. CSV has no column-type metadata: the
+ * tab remains part of the exported value and machine importers must account for
+ * it. Spreadsheet import settings differ; this is not a universal round-trip
+ * guarantee. Empty phones stay empty.
+ */
+export function csvPhoneCell(phone: string | null | undefined): string {
+  const text = phone == null ? "" : String(phone);
+  return text === "" ? '""' : `"\t${text.replace(/"/g, '""')}"`;
+}
+
 export type CsvLead = {
   id: number;
   name: string;
@@ -24,7 +37,7 @@ export function leadsToCsv(leads: CsvLead[], formatDate: (iso: string) => string
     [
       csvCell(lead.id),
       csvCell(lead.name),
-      csvCell(lead.phone),
+      csvPhoneCell(lead.phone),
       csvCell(lead.email),
       csvCell(lead.plan),
       csvCell(lead.status),

@@ -17,6 +17,7 @@ export const CONTACT_PLANS = [
 export type ContactPlan = (typeof CONTACT_PLANS)[number];
 
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}\s.'-]*$/u;
+const noNul = (value: string) => !value.includes("\u0000");
 
 /**
  * Accepts a phone that contains 10–15 digits and no other characters. A "+" is
@@ -50,7 +51,12 @@ export const contactSubmissionSchema = z.object({
   plan: z.enum(CONTACT_PLANS, { message: "Select a valid plan" }),
   message: z
     .union([
-      z.string().trim().max(1000, "Message must be 1000 characters or fewer"),
+      z
+        .string()
+        .trim()
+        .max(1000, "Message must be 1000 characters or fewer")
+        // Postgres text columns cannot store a NUL byte (the insert would 500).
+        .refine(noNul, "Message contains invalid characters"),
       z.null(),
     ])
     .optional(),
