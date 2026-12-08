@@ -39,6 +39,7 @@ describe("published URLs", () => {
       path.join(siteDir, "index.html"),
       [
         "<!doctype html><title>Dotfit</title>",
+        `<meta name="robots" content="index, follow" />`,
         `<link rel="canonical" href="${HOME_CANONICAL}" />`,
         `<meta property="og:url" content="${HOME_CANONICAL}" />`,
         `<script type="application/ld+json">{ "url": "${HOME_CANONICAL}" }</script>`,
@@ -64,6 +65,9 @@ describe("published URLs", () => {
 
     const admin = readFileSync(path.join(siteDir, "admin", "index.html"), "utf8");
     expect(admin).toContain(`href="${HOME_CANONICAL}"`);
+    expect(admin).toContain('<meta name="robots" content="noindex, nofollow" />');
+    expect(admin).not.toContain('<meta name="robots" content="index, follow" />');
+    expect(guide).toContain('<meta name="robots" content="index, follow" />');
     expect(readFileSync(path.join(siteDir, ".nojekyll"), "utf8")).toBe("");
   });
 });
