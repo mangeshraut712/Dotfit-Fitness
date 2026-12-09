@@ -131,6 +131,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         id={`faq-answer-${question.slice(0, 20).replace(/\s/g, "-")}`}
         role="region"
         aria-label={question}
+        aria-hidden={!open}
         style={{
           maxHeight: open ? `${ref.current?.scrollHeight ?? 400}px` : "0px",
           transition: "max-height 0.35s ease",
