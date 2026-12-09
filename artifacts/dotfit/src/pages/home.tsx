@@ -680,6 +680,8 @@ export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [formDone, setFormDone] = useState(false);
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
@@ -719,8 +721,12 @@ export default function Home() {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    mobileMenuFirstItemRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenuOpen(false);
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        mobileMenuToggleRef.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -901,6 +907,7 @@ export default function Home() {
             </Button>
           </div>
           <button
+            ref={mobileMenuToggleRef}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
@@ -930,6 +937,7 @@ export default function Home() {
             className="fixed inset-0 z-40 bg-white flex flex-col items-center justify-center gap-6 md:hidden"
           >
             <button
+              ref={mobileMenuFirstItemRef}
               type="button"
               onClick={() => scrollTo("hero")}
               aria-label="Go to top — Dotfit Fitness"
