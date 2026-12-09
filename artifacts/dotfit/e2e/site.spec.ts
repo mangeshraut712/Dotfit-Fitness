@@ -92,6 +92,43 @@ test("coach uses its local fallback when the streaming provider returns an error
   await expect(dialog.getByText(/AI service temporarily unavailable/i)).toHaveCount(0);
 });
 
+for (const [variant, body] of [
+  ["done event only", 'data: {"done":true}\n\n'],
+  ["whitespace until EOF", 'data: {"content":" "}\n\n'],
+  ["buffered done event", 'data: {"done":true}'],
+] as const) {
+  test(`coach falls back after an empty successful stream: ${variant}`, async ({ page }) => {
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      return url.hostname === "127.0.0.1" ? route.continue() : route.abort();
+    });
+    await page.route("**/api/openrouter/conversations", (route) =>
+      route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ id: 26, accessToken: "synthetic-conversation-token" }),
+      }),
+    );
+    await page.route("**/api/openrouter/conversations/26/messages", (route) =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body }),
+    );
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+    const input = dialog.getByLabel("Message the AI coach");
+    const question = "Where can I find Dotfit?";
+    await input.fill(question);
+    await dialog.getByRole("button", { name: "Send message" }).click();
+
+    await expect(dialog.getByText(question, { exact: true })).toHaveCount(1);
+    await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/Use the website for gym timing/i)).toBeVisible();
+    await expect(input).toBeEnabled();
+  });
+}
+
 test("clearing a coach session deletes its server conversation without creating a replacement", async ({ page }) => {
   let createdCount = 0;
   let deletedToken: string | null = null;
