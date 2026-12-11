@@ -40,6 +40,24 @@ test("BMI calculator explains an empty submission", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("weight");
 });
 
+test("BMI results expire when the inputs change", async ({ page }) => {
+  await page.goto("/");
+  const calculate = page.getByRole("button", { name: "Calculate My BMI" });
+  const plan = page.getByText("Recommended Dotfit Plan", { exact: true });
+  await page.getByLabel("Weight (kg)").fill("75");
+  await page.getByLabel("Height (cm)").fill("170");
+  await calculate.click();
+  await expect(plan).toBeVisible();
+
+  await page.getByLabel("Weight (kg)").fill("60");
+  await expect(plan).toBeHidden();
+  await calculate.click();
+  await expect(plan).toBeVisible();
+
+  await page.getByRole("button", { name: "Female", exact: true }).click();
+  await expect(plan).toBeHidden();
+});
+
 test("coach uses its local fallback when the conversation API is unavailable", async ({ page }) => {
   await page.route("**/api/openrouter/conversations", (route) =>
     route.fulfill({
