@@ -38,6 +38,8 @@ test("BMI calculator explains an empty submission", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Calculate My BMI" }).click();
   await expect(page.getByRole("alert")).toContainText("weight");
+  await page.getByLabel("Weight (kg)").fill("70");
+  await expect(page.getByRole("alert")).toBeHidden();
 });
 
 test("BMI results expire when the inputs change", async ({ page }) => {
@@ -54,6 +56,14 @@ test("BMI results expire when the inputs change", async ({ page }) => {
   await calculate.click();
   await expect(plan).toBeVisible();
 
+  for (const [label, value] of [["Height (cm)", "175"], ["Age", "35"]]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+    await expect(plan).toBeHidden();
+    await calculate.click();
+    await expect(plan).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Male", exact: true }).click();
+  await expect(plan).toBeVisible();
   await page.getByRole("button", { name: "Female", exact: true }).click();
   await expect(plan).toBeHidden();
 });
