@@ -790,7 +790,12 @@ export default function Home() {
 
   const scrollTo = (id: string) => {
     setMobileMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    const target = document.getElementById(id);
+    if (mobileMenuOpen && target) {
+      if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+    target?.scrollIntoView({ behavior: "smooth" });
   };
 
   const sectionIds = {
