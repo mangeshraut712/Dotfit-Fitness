@@ -59,7 +59,8 @@ async function loadConversation(
   const res = await fetch(`${getApiBase()}/conversations/${id}`, {
     headers: conversationHeaders(token),
   });
-  if (!res.ok) return null;
+  if (res.status === 401 || res.status === 404) return null;
+  if (!res.ok) throw new Error("Failed to load conversation");
   const data = (await res.json()) as {
     messages: { role: string; content: string }[];
   };
@@ -153,8 +154,9 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
-  const [convId, setConvId] = useState<number | null>(null);
-  const [convToken, setConvToken] = useState<string | null>(null);
+  const [conversation, setConversation] = useState<StoredChat | null>(null);
+  const convId = conversation?.id ?? null;
+  const convToken = conversation?.token ?? null;
   const [initialized, setInitialized] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [offlineMode, setOfflineMode] = useState(false);
@@ -267,12 +269,15 @@ export default function ChatWidget() {
           void discardConversation(stored.id, stored.token);
           return undefined;
         }
+        const currentStored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+        if (currentStored?.id !== stored.id || currentStored.token !== stored.token) {
+          return undefined;
+        }
         if (msgs == null) {
           sessionStorage.removeItem(STORAGE_KEY);
           return startNewConversation();
         }
-        setConvId(stored.id);
-        setConvToken(stored.token);
+        setConversation(stored);
         setMessages(
           msgs
             .filter((m) => m.role === "user" || m.role === "assistant")
@@ -288,14 +293,20 @@ export default function ChatWidget() {
           void discardConversation(stored.id, stored.token);
           return undefined;
         }
-        return startNewConversation();
+        const currentStored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+        if (currentStored?.id !== stored.id || currentStored.token !== stored.token) {
+          return undefined;
+        }
+        // A temporary restore failure does not invalidate the saved token.
+        setConversation(stored);
+        setOfflineMode(true);
+        return undefined;
       });
   }, [open, initialized, flushQueue]);
 
   function rememberChat(id: number, token: string) {
     sessionStorage.setItem(STORAGE_KEY, serializeStoredChat({ id, token }));
-    setConvId(id);
-    setConvToken(token);
+    setConversation({ id, token });
   }
 
   function reportClearFailure() {
@@ -324,7 +335,6 @@ export default function ChatWidget() {
         return;
       }
       rememberChat(created.id, created.token);
-      setMessages([]);
       setOfflineMode(false);
     } catch {
       if (clearEpoch === clearEpochRef.current) setOfflineMode(true);
@@ -415,6 +425,17 @@ export default function ChatWidget() {
       );
 
       if (!res.ok || !res.body) {
+        // A rejected/deleted conversation cannot recover by retrying its ID.
+        // Leave transient failures attached to the existing session.
+        if ((res.status === 401 || res.status === 404) && !ctrl.signal.aborted) {
+          setConversation((current) =>
+            current?.id === activeConvId && current.token === activeToken ? null : current
+          );
+          const stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+          if (stored?.id === activeConvId && stored.token === activeToken) {
+            sessionStorage.removeItem(STORAGE_KEY);
+          }
+        }
         throw new Error("Stream failed");
       }
 
@@ -488,8 +509,7 @@ export default function ChatWidget() {
     }
     clearEpochRef.current += 1;
     abortRef.current?.abort();
-    setConvId(null);
-    setConvToken(null);
+    setConversation(null);
     setMessages([]);
     setInput("");
     setStreaming(false);

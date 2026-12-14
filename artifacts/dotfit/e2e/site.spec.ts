@@ -283,3 +283,264 @@ test("coach offers jump-to-latest after the transcript is scrolled up", async ({
   });
   await expect(dialog.getByRole("button", { name: "Scroll to latest messages" })).toBeVisible();
 });
+
+
+for (const status of [401, 404, 503]) {
+  test(`coach recovers after an HTTP ${status} message failure`, async ({
+    page,
+  }) => {
+    let createdCount = 0;
+    const messageIds: string[] = [];
+    await page.route("**/api/openrouter/conversations", (route) => {
+      createdCount += 1;
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: 29 + createdCount,
+          accessToken: `test-token-${createdCount}`,
+        }),
+      });
+    });
+    await page.route(
+      /\/api\/openrouter\/conversations\/\d+\/messages$/,
+      (route) => {
+        messageIds.push(
+          new URL(route.request().url()).pathname.split("/").at(-2)!,
+        );
+        const invalidSession = status === 401 || status === 404;
+        return (invalidSession && messageIds.at(-1) === "30") ||
+          messageIds.length === 1
+          ? route.fulfill({
+              status,
+              contentType: "application/json",
+              body: JSON.stringify({ error: "Session unavailable" }),
+            })
+          : route.fulfill({
+              status: 200,
+              contentType: "text/event-stream",
+              body: 'data: {"content":"The connection recovered."}\n\ndata: {"done":true}\n\n',
+            });
+      },
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+    await expect.poll(() => createdCount).toBe(1);
+    await expect
+      .poll(() =>
+        page.evaluate(() => sessionStorage.getItem("dotfit_chat_conv_id")),
+      )
+      .not.toBeNull();
+    await dialog.getByLabel("Message the AI coach").fill("Fix my squat");
+    await dialog.getByRole("button", { name: "Send message" }).click();
+    await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+    await dialog.getByLabel("Message the AI coach").fill("Try the coach again");
+    await dialog.getByRole("button", { name: "Send message" }).click();
+    await expect(
+      dialog.getByText("The connection recovered.", { exact: true }),
+    ).toBeVisible();
+    const invalidSession = status === 401 || status === 404;
+    expect(createdCount).toBe(invalidSession ? 2 : 1);
+    expect(messageIds).toEqual(invalidSession ? ["30", "31"] : ["30", "30"]);
+  });
+}
+
+for (const failure of ["503", "network"]) {
+  test(`coach retains a stored session after a ${failure} restore failure`, async ({
+    page,
+  }) => {
+    let createdCount = 0;
+    await page.addInitScript(() =>
+      sessionStorage.setItem(
+        "dotfit_chat_conv_id",
+        JSON.stringify({ id: 31, token: "valid-stored-token" }),
+      ),
+    );
+    await page.route("**/api/openrouter/conversations/31", (route) =>
+      failure === "network"
+        ? route.abort()
+        : route.fulfill({
+            status: 503,
+            contentType: "application/json",
+            body: "{}",
+          }),
+    );
+    await page.route("**/api/openrouter/conversations", (route) => {
+      createdCount += 1;
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ id: 44, accessToken: "replacement-token" }),
+      });
+    });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+    await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+    expect(createdCount).toBe(0);
+    await expect
+      .poll(() =>
+        page.evaluate(() => sessionStorage.getItem("dotfit_chat_conv_id")),
+      )
+      .toBe(JSON.stringify({ id: 31, token: "valid-stored-token" }));
+  });
+}
+
+test("a late rejected send preserves a newer initialized session", async ({
+  page,
+}) => {
+  let createdCount = 0;
+  let releaseInitial = () => {};
+  let releaseRejected = () => {};
+  const initialGate = new Promise<void>((resolve) => {
+    releaseInitial = resolve;
+  });
+  const rejectedGate = new Promise<void>((resolve) => {
+    releaseRejected = resolve;
+  });
+  let messageStarted = () => {};
+  const messageReady = new Promise<void>((resolve) => {
+    messageStarted = resolve;
+  });
+  await page.route("**/api/openrouter/conversations", async (route) => {
+    createdCount += 1;
+    const number = createdCount;
+    if (number === 1) await initialGate;
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: 30 + number,
+        accessToken: `valid-token-${number}`,
+      }),
+    });
+  });
+  await page.route(
+    "**/api/openrouter/conversations/32/messages",
+    async (route) => {
+      messageStarted();
+      await rejectedGate;
+      return route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: "{}",
+      });
+    },
+  );
+  await page.route("**/api/openrouter/conversations/31/messages", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: 'data: {"content":"The newer session still works."}\n\ndata: {"done":true}\n\n',
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+  const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+  await expect.poll(() => createdCount).toBe(1);
+  await dialog.getByLabel("Message the AI coach").fill("Fix my squat");
+  await dialog.getByRole("button", { name: "Send message" }).click();
+  await messageReady;
+  releaseInitial();
+  const expected = JSON.stringify({ id: 31, token: "valid-token-1" });
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("dotfit_chat_conv_id")),
+    )
+    .toBe(expected);
+  releaseRejected();
+  await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Fix my squat", { exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => sessionStorage.getItem("dotfit_chat_conv_id")),
+    )
+    .toBe(expected);
+  await dialog
+    .getByLabel("Message the AI coach")
+    .fill("Continue with the valid session");
+  await dialog.getByRole("button", { name: "Send message" }).click();
+  await expect(
+    dialog.getByText("The newer session still works.", { exact: true }),
+  ).toBeVisible();
+  expect(createdCount).toBe(2);
+});
+
+for (const restoreStatus of [200, 401, 404, 503]) {
+  test(`a late ${restoreStatus} restore preserves a newly created session`, async ({
+    page,
+  }) => {
+    let releaseRestore = () => {};
+    const restoreGate = new Promise<void>((resolve) => {
+      releaseRestore = resolve;
+    });
+    let restored = () => {};
+    const restoreFinished = new Promise<void>((resolve) => {
+      restored = resolve;
+    });
+    const messageIds: string[] = [];
+    const messageTokens: string[] = [];
+    await page.addInitScript(() =>
+      sessionStorage.setItem(
+        "dotfit_chat_conv_id",
+        JSON.stringify({ id: 31, token: "old-stored-token" }),
+      ),
+    );
+    await page.route("**/api/openrouter/conversations/31", async (route) => {
+      await restoreGate;
+      await route.fulfill({
+        status: restoreStatus,
+        contentType: "application/json",
+        body: JSON.stringify({ messages: [] }),
+      });
+      restored();
+    });
+    await page.route("**/api/openrouter/conversations", (route) =>
+      route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ id: 32, accessToken: "new-session-token" }),
+      }),
+    );
+    await page.route(
+      /\/api\/openrouter\/conversations\/\d+\/messages$/,
+      (route) => {
+        const id = new URL(route.request().url()).pathname.split("/").at(-2)!;
+        messageIds.push(id);
+        messageTokens.push(
+          route.request().headers()["x-conversation-token"] ?? "",
+        );
+        return route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          body: `data: {"content":"Response ${messageIds.length} from ${id}."}\n\ndata: {"done":true}\n\n`,
+        });
+      },
+    );
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+    await dialog.getByLabel("Message the AI coach").fill("Fix my squat");
+    await dialog.getByRole("button", { name: "Send message" }).click();
+    await expect(
+      dialog.getByText("Response 1 from 32.", { exact: true }),
+    ).toBeVisible();
+    releaseRestore();
+    await restoreFinished;
+    await dialog
+      .getByLabel("Message the AI coach")
+      .fill("Continue the new session");
+    await dialog.getByRole("button", { name: "Send message" }).click();
+    await expect(
+      dialog.getByText("Response 2 from 32.", { exact: true }),
+    ).toBeVisible();
+    expect(messageIds).toEqual(["32", "32"]);
+    expect(messageTokens).toEqual(["new-session-token", "new-session-token"]);
+    await expect
+      .poll(() =>
+        page.evaluate(() => sessionStorage.getItem("dotfit_chat_conv_id")),
+      )
+      .toBe(JSON.stringify({ id: 32, token: "new-session-token" }));
+  });
+}
