@@ -27,7 +27,7 @@ test("selecting a mobile section moves keyboard focus to the destination", async
   await page.goto("/");
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("button", { name: "Go to About section" }).press("Enter");
-  await expect(page.locator("#about")).toBeFocused();
+  await expect(page.locator("#about").getByRole("heading", { level: 2 })).toBeFocused();
   await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
 });
 
