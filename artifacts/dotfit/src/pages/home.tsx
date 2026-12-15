@@ -244,6 +244,11 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
   const [result, setResult] = useState<BmiResult | null>(null);
   const [error, setError] = useState("");
 
+  const clearCalculation = () => {
+    setResult(null);
+    setError("");
+  };
+
   const calculate = () => {
     const outcome = computeBmi({
       weightKg: weight,
@@ -279,6 +284,7 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
 
           <form
             noValidate
+            onChange={clearCalculation}
             onSubmit={(event) => {
               event.preventDefault();
               calculate();
@@ -293,7 +299,10 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
               <button
                 key={g}
                 type="button"
-                onClick={() => setGender(g)}
+                onClick={() => {
+                  if (g !== gender) clearCalculation();
+                  setGender(g);
+                }}
                 aria-pressed={gender === g}
                 aria-label={g === "male" ? "Male" : "Female"}
                 className={`flex-1 h-10 font-black uppercase tracking-widest text-xs border-2 transition-all ${gender === g ? "bg-primary text-white border-primary" : "bg-white text-gray-500 border-gray-200 hover:border-primary"}`}

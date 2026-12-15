@@ -47,6 +47,34 @@ test("BMI calculator explains an empty submission", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Calculate My BMI" }).click();
   await expect(page.getByRole("alert")).toContainText("weight");
+  await page.getByLabel("Weight (kg)").fill("70");
+  await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("BMI results expire when the inputs change", async ({ page }) => {
+  await page.goto("/");
+  const calculate = page.getByRole("button", { name: "Calculate My BMI" });
+  const plan = page.getByText("Recommended Dotfit Plan", { exact: true });
+  await page.getByLabel("Weight (kg)").fill("75");
+  await page.getByLabel("Height (cm)").fill("170");
+  await calculate.click();
+  await expect(plan).toBeVisible();
+
+  await page.getByLabel("Weight (kg)").fill("60");
+  await expect(plan).toBeHidden();
+  await calculate.click();
+  await expect(plan).toBeVisible();
+
+  for (const [label, value] of [["Height (cm)", "175"], ["Age", "35"]]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+    await expect(plan).toBeHidden();
+    await calculate.click();
+    await expect(plan).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Male", exact: true }).click();
+  await expect(plan).toBeVisible();
+  await page.getByRole("button", { name: "Female", exact: true }).click();
+  await expect(plan).toBeHidden();
 });
 
 test("coach uses its local fallback when the conversation API is unavailable", async ({ page }) => {
