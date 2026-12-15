@@ -22,6 +22,15 @@ test("mobile navigation includes the fitness guide", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Guide", exact: true })).toBeVisible();
 });
 
+test("selecting a mobile section moves keyboard focus to the destination", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Go to About section" }).press("Enter");
+  await expect(page.locator("#about").getByRole("heading", { level: 2 })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+});
+
 test("guide and unknown routes have their own titles", async ({ page }) => {
   await page.goto("/guide");
   await expect(page.getByRole("heading", { name: /Progression/i })).toBeVisible();

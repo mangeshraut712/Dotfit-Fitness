@@ -680,6 +680,8 @@ export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [formDone, setFormDone] = useState(false);
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
@@ -719,8 +721,12 @@ export default function Home() {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    mobileMenuFirstItemRef.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobileMenuOpen(false);
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        mobileMenuToggleRef.current?.focus({ preventScroll: true });
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -784,7 +790,11 @@ export default function Home() {
 
   const scrollTo = (id: string) => {
     setMobileMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    const target = document.getElementById(id);
+    if (mobileMenuOpen && target) {
+      target.querySelector<HTMLElement>("h1, h2, h3")?.focus({ preventScroll: true });
+    }
+    target?.scrollIntoView({ behavior: "smooth" });
   };
 
   const sectionIds = {
@@ -901,6 +911,7 @@ export default function Home() {
             </Button>
           </div>
           <button
+            ref={mobileMenuToggleRef}
             aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
@@ -930,6 +941,7 @@ export default function Home() {
             className="fixed inset-0 z-40 bg-white flex flex-col items-center justify-center gap-6 md:hidden"
           >
             <button
+              ref={mobileMenuFirstItemRef}
               type="button"
               onClick={() => scrollTo("hero")}
               aria-label="Go to top — Dotfit Fitness"
@@ -1121,7 +1133,7 @@ export default function Home() {
                 K11 Certified · Est. 2012 · Baner, Pune
               </span>
             </motion.div>
-            <motion.h1
+            <motion.h1 tabIndex={-1}
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -1333,7 +1345,7 @@ export default function Home() {
                 <span className="text-primary font-black text-xs uppercase tracking-widest">
                   Est. 2012 · Baner, Pune
                 </span>
-                <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-6 text-gray-900">
+                <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-6 text-gray-900">
                   Our <span className="text-primary">Story</span>
                 </h2>
                 <p className="text-gray-600 font-medium leading-relaxed mb-5">
@@ -1610,7 +1622,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               5th Floor, Baner
             </span>
-            <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               World-Class <span className="text-primary">Facilities</span>
             </h2>
           </motion.div>
@@ -1741,7 +1753,7 @@ export default function Home() {
                 <span className="text-primary font-black text-xs uppercase tracking-widest">
                   Group Training
                 </span>
-                <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-6">
+                <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-6">
                   Group <span className="text-primary">Discipline</span>
                 </h2>
                 <p className="text-white/60 text-base mb-8 font-medium leading-relaxed">
@@ -1932,7 +1944,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               No Hidden Fees
             </span>
-            <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               Transparent <span className="text-primary">Pricing</span>
             </h2>
             <p className="text-gray-500 text-lg font-medium">
@@ -2256,7 +2268,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               Certified Professionals
             </span>
-            <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               The <span className="text-primary">Experts</span>
             </h2>
             <p className="text-gray-500 max-w-2xl mx-auto text-lg font-medium">
@@ -2424,7 +2436,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               Inside Dotfit
             </span>
-            <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               The <span className="text-primary">Experience</span>
             </h2>
           </motion.div>
@@ -2971,7 +2983,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               Got Questions?
             </span>
-            <h2 className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-6xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               We Have <span className="text-primary">Answers.</span>
             </h2>
           </motion.div>
@@ -3255,7 +3267,7 @@ export default function Home() {
             <span className="text-primary font-black text-xs uppercase tracking-widest">
               Free Trial Available
             </span>
-            <h2 className="text-4xl md:text-5xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
+            <h2 tabIndex={-1} className="text-4xl md:text-5xl font-display font-black uppercase tracking-tighter mt-2 mb-4 text-gray-900">
               Start Your <span className="text-primary">Journey</span>
             </h2>
             <p className="text-gray-500 mb-8 font-medium text-sm leading-relaxed">
@@ -3534,7 +3546,7 @@ export default function Home() {
       <section id="location" className="bg-gray-950 text-white">
         <div className="container mx-auto px-4 md:px-6 py-16">
           <div className="max-w-3xl mx-auto">
-            <h2 className="text-3xl font-display font-black uppercase tracking-wider mb-8 border-b border-white/10 pb-5">
+            <h2 tabIndex={-1} className="text-3xl font-display font-black uppercase tracking-wider mb-8 border-b border-white/10 pb-5">
               Find Us
             </h2>
             <div className="space-y-6 mb-8">

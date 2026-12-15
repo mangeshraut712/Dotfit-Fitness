@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+
+test("mobile navigation receives keyboard focus and Escape restores the trigger", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:5173").origin;
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.focus();
+  await page.keyboard.press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Mobile navigation menu" });
+  await expect(dialog.getByRole("button", { name: "Go to top — Dotfit Fitness" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Go to About section" })).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await expect(open).toBeFocused();
+});
