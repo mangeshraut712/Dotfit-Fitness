@@ -460,7 +460,7 @@ export default function ChatWidget() {
           }
           const applied = applyCoachEvent(draft, event);
           draft = applied.draft;
-          writeAssistant(draft);
+          if (!applied.stop || draft.content.trim()) writeAssistant(draft);
           setStreaming(applied.streaming);
           if (applied.stop) {
             stopped = true;
@@ -479,12 +479,13 @@ export default function ChatWidget() {
           }
           const applied = applyCoachEvent(draft, event);
           draft = applied.draft;
-          writeAssistant(draft);
+          if (!applied.stop || draft.content.trim()) writeAssistant(draft);
           if (applied.stop) stopped = true;
         }
       }
 
-      if (useOfflineReply) {
+      // A successful transport can still return no answer. Replace the placeholder.
+      if (useOfflineReply || !draft.content.trim()) {
         showOfflineReply(text);
       } else if (!stopped) {
         draft = finishCoachDraft(draft);
