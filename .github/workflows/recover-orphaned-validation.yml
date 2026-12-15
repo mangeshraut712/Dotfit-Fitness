@@ -1,0 +1,38 @@
+name: Recover orphaned validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  checks: write
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-request the archived orphaned check suite
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = "mangeshraut712/Dotfit-Fitness"
+          target="repos/$GH_REPO/actions/runs/47900555844"
+          data="$(gh api "$target")"
+          if jq -e '.status == "completed"' <<< "$data" >/dev/null; then
+            echo "The archived run is already complete."
+            exit 0
+          fi
+          jq -e '
+            .id == 47900555844 and .status == "queued"
+            and .head_branch == "validation/dotfit-pr45-51"
+            and .head_sha == "cb671d908ac4f277d4b8aaabcff72b8d2f35d0a1"
+            and .check_suite_id == 129503132708
+          ' <<< "$data" >/dev/null
+          test "$(gh api "$target/jobs" --jq .total_count)" = 0
+          test "$(gh api "$target/artifacts" --jq .total_count)" = 0
+          gh api "repos/$GH_REPO/check-suites/129503132708/rerequest" --method POST
