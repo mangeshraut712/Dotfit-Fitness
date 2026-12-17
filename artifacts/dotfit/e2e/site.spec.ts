@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("homepage exposes the trial form and rejects an invalid lead", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Raw Power/i })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Strength.*Cardio.*Classes/i })).toBeVisible();
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeAttached();
 
   await page.locator("#contact").scrollIntoViewIfNeeded();
