@@ -34,9 +34,11 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/admin">
-        <Suspense fallback={<PageLoader />}>
-          <Admin />
-        </Suspense>
+        <main id="main-content" tabIndex={-1}>
+          <Suspense fallback={<PageLoader />}>
+            <Admin />
+          </Suspense>
+        </main>
       </Route>
       <Route path="/guide">
         <Suspense fallback={<PageLoader />}>
