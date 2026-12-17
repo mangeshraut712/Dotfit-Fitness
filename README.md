@@ -22,6 +22,10 @@
   <a href="https://mangeshraut712.github.io/Dotfit-Fitness/"><strong>Live site</strong></a>
 </p>
 
+Start with the class schedule and compare membership options. Staff access and booking services are separate from the public site.
+
+[Gym application](artifacts/dotfit) · [API service](artifacts/api-server) · [Shared libraries](lib)
+
 ## Screenshots
 
 Framed captures of the live site (current UI).
