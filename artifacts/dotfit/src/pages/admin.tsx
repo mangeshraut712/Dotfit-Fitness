@@ -161,7 +161,7 @@ function PasswordGate({ onUnlock }: { onUnlock: (key: string) => void }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+    <div className="club-desk min-h-screen bg-gray-50 flex items-center justify-center px-4">
       <div className="bg-white border border-gray-100 shadow-sm w-full max-w-sm p-8">
         <div className="flex items-center gap-3 mb-8">
           <div className="w-9 h-9 bg-primary flex items-center justify-center">
@@ -313,7 +313,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     );
 
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="club-desk min-h-screen bg-gray-50 text-gray-900">
       {/* Header */}
       <header className="bg-gray-950 text-white px-6 py-4 flex items-center justify-between shadow-xl">
         <div className="flex items-center gap-3">

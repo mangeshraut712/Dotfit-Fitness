@@ -485,7 +485,7 @@ export default function GuidePage() {
         </div>
       </div>
 
-      <section className="bg-gray-950 text-white py-14 md:py-20">
+      <section className="training-guide bg-gray-950 text-white py-14 md:py-20">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl grid md:grid-cols-[1.4fr_.8fr] gap-10 items-end">
           <div>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}

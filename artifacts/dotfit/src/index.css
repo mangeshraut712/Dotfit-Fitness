@@ -111,3 +111,30 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Training floor and programme sheets */
+#hero {background:#111410;padding-block:8rem 5rem;}
+#hero h1 {font-size:clamp(3.65rem,7.4vw,8rem);line-height:.98;letter-spacing:-.035em;}
+#hero h1 span {color:#c0f95d;}
+#hero p {max-width:43ch;color:#f3f5ef;}
+#hero img {opacity:.95;}
+#hero .absolute.inset-0.z-0 {left:43%;clip-path:polygon(14% 0,100% 0,100% 100%,0 100%);}
+#hero img ~ div {background:linear-gradient(90deg,#11141088,transparent 50%);}
+#hero button,section button:not([aria-label]) {border-radius:4px;}
+section h2, article h2 {letter-spacing:-.035em;text-wrap:balance;}
+section h2::before {content:"";display:block;width:52px;height:6px;background:repeating-linear-gradient(115deg,#87b53a 0 8px,transparent 8px 12px);margin-bottom:18px;}
+section .text-center h2::before {margin-inline:auto;}
+section.py-32 {padding-block:clamp(64px,8vw,124px);}
+section .rounded-3xl,article .rounded-3xl,form .rounded-2xl {border-radius:10px;}
+@media(max-width:900px){
+ #hero .absolute.inset-0.z-0 {left:0;clip-path:none;}
+ #hero img ~ div {background:linear-gradient(0deg,#111410 0%,#11141099 68%,#11141033);}
+ #hero h1 {font-size:clamp(3.25rem,12vw,5.8rem);}
+}
+
+section.training-guide {background:#111410;border-bottom:6px solid #c0f95d;}
+.training-guide h1 {font-size:clamp(2.6rem,6.5vw,6rem);letter-spacing:-.035em;}
+.training-guide h1 span,.training-guide .text-primary {color:#c0f95d;}
+.club-desk {border-top:6px solid #c0f95d;background:#f5f6ee;font-variant-numeric:tabular-nums;}
+.club-desk > .max-w-sm {border-top:5px solid #111410;box-shadow:0 12px 44px #11141012;}
+.club-desk :is(button,input,select) {border-radius:4px;min-height:44px;}

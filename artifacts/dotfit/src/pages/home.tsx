@@ -1114,7 +1114,7 @@ export default function Home() {
 
       {/* ════════════════════════════ HERO ══════════════════════════════ */}
       <section
-        id="hero"
+        id="hero" aria-label="Training at Dotfit"
         className="relative min-h-[100dvh] flex items-center pt-20 overflow-hidden bg-gray-950"
       >
         <motion.div className="absolute inset-0 z-0" style={{ y: heroY }}>
@@ -1140,7 +1140,7 @@ export default function Home() {
             >
               <Shield className="w-4 h-4 text-primary" />
               <span className="text-xs font-black tracking-widest uppercase text-white">
-                K11 Certified · Est. 2012 · Baner, Pune
+                5th floor  /  Baner  /  Since 2012
               </span>
             </motion.div>
             <motion.h1 tabIndex={-1}
@@ -1153,11 +1153,11 @@ export default function Home() {
               }}
               className="text-6xl md:text-8xl lg:text-[108px] font-display font-black leading-[0.88] tracking-tighter mb-5 uppercase text-white"
             >
-              Raw Power.
+              Strength.
               <br />
-              <span className="text-primary">Precision.</span>
+              <span className="text-primary">Cardio.</span>
               <br />
-              Results.
+              Classes.
             </motion.h1>
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -1165,7 +1165,7 @@ export default function Home() {
               transition={{ duration: 0.6, delay: 0.42 }}
               className="text-xl md:text-2xl font-display font-black text-white/90 mb-3 tracking-wide uppercase"
             >
-              Baner's Most Trusted Gym Since 2012
+              Dotfit Fitness • Baner, Pune
             </motion.p>
             <motion.p
               initial={{ opacity: 0, y: 20 }}
@@ -1173,9 +1173,7 @@ export default function Home() {
               transition={{ duration: 0.6, delay: 0.54 }}
               className="text-base text-white/60 mb-10 max-w-xl font-medium leading-relaxed"
             >
-              Join 25,000+ members who chose excellence. Expert coaches, premium
-              equipment, and real transformations — 5th floor, fully
-              air-conditioned.
+              Train on the gym floor or join a coached session. Check the class schedule and compare memberships before you visit.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -2552,7 +2550,7 @@ export default function Home() {
                 sub: "Real Results",
               },
               {
-                src: assetUrl("transformation-female.webp"),
+                src: assetUrl("transformation-female.webp.png"),
                 label: "Female Transformation",
                 sub: "Real Results",
               },
