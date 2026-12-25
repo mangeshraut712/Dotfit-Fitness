@@ -47,3 +47,12 @@ export function leadsToCsv(leads: CsvLead[], formatDate: (iso: string) => string
   );
   return [headers.join(","), ...rows].join("\n");
 }
+
+
+/** Match the staff dashboard's browser-local dates, not UTC midnight. */
+export function leadCsvFilename(date = new Date()): string {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `dotfit-leads-${year}-${month}-${day}.csv`;
+}

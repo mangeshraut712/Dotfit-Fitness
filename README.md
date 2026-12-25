@@ -49,7 +49,7 @@ Framed captures of the live site (current UI).
 - Premium landing page with strong conversion-focused design
 - Real free-trial booking flow backed by PostgreSQL
 - AI Health & Fitness Coach with streaming + offline fallback
-- Lead management dashboard for gym staff
+- Lead management dashboard for gym staff (CSV exports use the browser-local date in the filename)
 - Polished SEO, metadata, and brand presentation
 
 ---

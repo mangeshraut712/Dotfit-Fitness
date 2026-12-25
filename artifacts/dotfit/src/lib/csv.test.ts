@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, csvPhoneCell, leadsToCsv } from "./csv";
+import { csvCell, csvPhoneCell, leadsToCsv, leadCsvFilename } from "./csv";
 
 describe("lead CSV export", () => {
   it("escapes quotes and neutralizes spreadsheet formulas", () => {
@@ -46,5 +46,17 @@ describe("lead CSV export", () => {
   it("quotes embedded delimiters and keeps empty phone cells empty", () => {
     expect(csvPhoneCell('a,"b"\nc')).toBe('"\ta,""b""\nc"');
     for (const phone of ["", null, undefined]) expect(csvPhoneCell(phone)).toBe('""');
+  });
+});
+
+
+describe("lead CSV filename", () => {
+  it.each([
+    [new Date(2026, 11, 26, 0, 30), "2026-12-26"],
+    [new Date(2025, 11, 31, 23, 59), "2025-12-31"],
+    [new Date(2026, 0, 1, 0, 0), "2026-01-01"],
+    [new Date(2026, 1, 3, 15, 30), "2026-02-03"],
+  ])("uses the browser-local civil date for %s", (date, day) => {
+    expect(leadCsvFilename(date)).toBe(`dotfit-leads-${day}.csv`);
   });
 });

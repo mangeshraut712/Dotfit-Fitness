@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { type Contact } from "@workspace/api-client-react";
 import { compareLeads } from "@/lib/contact-sort";
-import { leadsToCsv } from "@/lib/csv";
+import { leadsToCsv, leadCsvFilename } from "@/lib/csv";
 import { applyPageMeta, ADMIN_PAGE_META } from "@/lib/page-meta";
 import { whatsappNumber } from "@/lib/whatsapp";
 
@@ -100,7 +100,7 @@ function exportCSV(contacts: Contact[], overrides: Record<number, Status>) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `dotfit-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = leadCsvFilename();
   a.click();
   URL.revokeObjectURL(url);
 }
