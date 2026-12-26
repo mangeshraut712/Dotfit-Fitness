@@ -73,3 +73,55 @@ test("the contact WhatsApp link follows the current offer before submission", as
   await expect(contact.getByRole("combobox")).toContainText("Free Trial");
   expect(await message()).toMatch(/free trial/i);
 });
+
+for (const status of [201, 503]) {
+  test(`contact details and plan stay fixed until the response (${status})`, async ({ page }) => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const submissions: string[] = [];
+    await page.route("**/api/contacts", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      submissions.push(route.request().postDataJSON().plan);
+      await pending;
+      await route.fulfill({ status, json: status === 201 ? { success: true } : {} });
+    });
+    await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+    await page.goto("/");
+    const contact = page.locator("#contact");
+    const name = contact.getByLabel("Full Name");
+    const phone = contact.getByLabel("Phone / WhatsApp");
+    const email = contact.getByLabel("Email");
+    const plan = contact.getByRole("combobox");
+    const annual = page.getByRole("button", { name: /claim your spot/i });
+    const fields = [plan, name, phone, email, contact.getByLabel(/Message \(Optional\)/i), annual];
+    await name.fill("Test Member");
+    await phone.fill("9000000000");
+    await email.fill("member@example.com");
+    await plan.click();
+    await page.getByRole("option", { name: "3 Months" }).click();
+    await contact.getByRole("button", { name: /submit/i }).click();
+    try {
+      await expect.poll(() => submissions).toEqual(["3 Months"]);
+      for (const field of fields) await expect(field).toBeDisabled();
+      await expect(plan).toContainText("3 Months");
+    } finally {
+      release();
+    }
+
+    if (status === 201) {
+      await expect(contact).toContainText("Request received for 3 Months");
+      await contact.getByRole("button", { name: /another/i }).click();
+      await expect(name).toHaveValue("");
+    } else {
+      const link = contact.getByRole("link", { name: "Send on WhatsApp" });
+      await expect(link).toHaveAttribute("href", /3%20Months/);
+      await contact.getByRole("button", { name: "Back to the form" }).click();
+      await expect(name).toHaveValue("Test Member");
+      await expect(plan).toContainText("3 Months");
+    }
+    for (const field of fields) await expect(field).toBeEnabled();
+    await annual.click();
+    await expect(plan).toContainText("1 Year");
+    expect(submissions).toEqual(["3 Months"]);
+  });
+}
