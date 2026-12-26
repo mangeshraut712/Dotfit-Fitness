@@ -378,6 +378,8 @@ export default function ChatWidget() {
     const text = input.trim();
     if (!text || streaming) return;
 
+    // A first send may need a conversation before the stream can start.
+    setStreaming(true);
     let activeConvId = convId;
     let activeToken = convToken;
     if (!activeConvId || !activeToken) {
@@ -394,6 +396,7 @@ export default function ChatWidget() {
       } catch {
         if (clearEpoch !== clearEpochRef.current) return;
         setInput("");
+        setStreaming(false);
         showOfflineReply(text, true);
         return;
       }
@@ -401,7 +404,6 @@ export default function ChatWidget() {
 
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setInput("");
-    setStreaming(true);
     setOfflineMode(false);
 
     const placeholder: Message = { role: "assistant", content: "", streaming: true };
@@ -493,6 +495,7 @@ export default function ChatWidget() {
       }
       setStreaming(false);
     } catch (err) {
+      if (ctrl.signal.aborted) return;
       if ((err as Error)?.name !== "AbortError") {
         showOfflineReply(text);
       }
