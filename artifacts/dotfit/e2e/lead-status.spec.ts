@@ -30,7 +30,14 @@ for (const outcome of ["server error", "network error", "success"]) {
     // A different staff member converts the lead before the next refresh.
     lead.status = "Converted";
     await page.getByRole("button", { name: "Refresh" }).click();
-    await page.getByRole("button", { name: "Converted", exact: true }).click();
+    await expect(status("Converted")).toBeVisible();
+
+    // Filter the refreshed row without cycling its status again.
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await expect(page.getByText("No results match your filters")).toBeVisible();
+    const convertedFilter = page.getByRole("button", { name: "Converted", exact: true });
+    await convertedFilter.click();
+    await expect(convertedFilter).toHaveAttribute("aria-pressed", "true");
     await expect(status("Converted")).toBeVisible();
   });
 }
