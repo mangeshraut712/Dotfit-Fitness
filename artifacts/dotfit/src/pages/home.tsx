@@ -5,7 +5,7 @@ import {
   useTransform,
   AnimatePresence,
 } from "framer-motion";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   MapPin,
@@ -67,7 +67,7 @@ import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
 import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
-import { contactApiErrorMessage, whatsappHandoffUrl } from "@/lib/contact-handoff";
+import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "@/lib/contact-handoff";
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
 import { BASE_URL, assetUrl, pageUrl } from "@/lib/paths";
@@ -755,6 +755,8 @@ export default function Home() {
     defaultValues: { name: "", phone: "", email: "", plan: "", message: "" },
   });
 
+  const selectedPlan = useWatch({ control: form.control, name: "plan" });
+
   async function onSubmit(values: {
     name: string;
     phone: string;
@@ -820,6 +822,7 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string) => {
+    setFormDone(false);
     form.setValue("plan", plan);
     setHandoffUrl(null);
     scrollTo("contact");
@@ -838,7 +841,7 @@ export default function Home() {
             onClose={() => setShowPopup(false)}
             onBook={() => {
               setShowPopup(false);
-              scrollTo("contact");
+              bookPlan("Free Trial");
             }}
           />
         )}
@@ -857,7 +860,7 @@ export default function Home() {
       >
         {dailyLabel} &nbsp;|&nbsp;
         <button
-          onClick={() => scrollTo("contact")}
+          onClick={() => bookPlan("Free Trial")}
           className="underline underline-offset-2 hover:no-underline"
         >
           Book Free Trial →
@@ -914,7 +917,7 @@ export default function Home() {
               Guide
             </a>
             <Button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("Free Trial")}
               className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-9 px-5 shadow-md shadow-primary/20"
             >
               Free Trial
@@ -1077,7 +1080,7 @@ export default function Home() {
 
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button
-        onClick={() => scrollTo("contact")}
+        onClick={() => bookPlan("Free Trial")}
         className="fixed left-0 top-1/2 z-50 hidden lg:flex items-center gap-2 bg-primary text-white font-black uppercase tracking-widest text-[11px] px-3 py-4 shadow-xl shadow-primary/30 hover:bg-primary/90 transition-colors"
         style={{
           writingMode: "vertical-rl",
@@ -1105,7 +1108,7 @@ export default function Home() {
           <MessageCircle className="w-4 h-4" /> WhatsApp
         </a>
         <button
-          onClick={() => scrollTo("contact")}
+          onClick={() => bookPlan("Free Trial")}
           className="flex-1 h-14 bg-primary text-white flex items-center justify-center gap-2 font-black uppercase tracking-widest text-xs"
         >
           <CalendarCheck className="w-4 h-4" /> Book Trial
@@ -1182,7 +1185,7 @@ export default function Home() {
               className="flex flex-col sm:flex-row gap-4 pb-20 md:pb-0"
             >
               <Button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 size="lg"
                 className="h-14 px-10 bg-primary hover:bg-primary/90 text-white rounded-none text-sm uppercase tracking-widest font-black group shadow-xl shadow-primary/30"
               >
@@ -2130,7 +2133,7 @@ export default function Home() {
               Buy Membership
             </a>
             <button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("Free Trial")}
               className="inline-flex items-center justify-center gap-2 h-12 px-7 border-2 border-gray-200 hover:border-primary text-gray-700 hover:text-primary font-black uppercase tracking-widest text-xs transition-colors"
             >
               Book Free Trial
@@ -2152,7 +2155,7 @@ export default function Home() {
               </p>
             </div>
             <button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("1 Year")}
               className="shrink-0 h-10 px-7 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs transition-colors"
             >
               Claim Your Spot →
@@ -2965,7 +2968,7 @@ export default function Home() {
                 Open Full Guide <ArrowRight className="w-4 h-4" />
               </a>
               <Button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-12 px-6 shadow-md shadow-primary/20"
               >
                 Book Free Trial
@@ -3158,7 +3161,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 className="h-16 px-12 bg-gray-950 hover:bg-gray-900 text-white font-black uppercase tracking-widest text-sm transition-colors shadow-2xl"
               >
                 Book Your Free Trial
@@ -3305,7 +3308,7 @@ export default function Home() {
                   We'll call you within 30 minutes.
                 </p>
                 <div className="space-y-3 mb-6">
-                  {[
+                  {submittedPlan === "Free Trial" && [
                     "Our team will call to confirm your trial slot",
                     "You'll get a WhatsApp with directions & what to bring",
                     "Walk in, meet the trainers — no payment needed",
@@ -3322,7 +3325,7 @@ export default function Home() {
                 </div>
                 <div className="flex gap-3">
                   <a
-                    href="https://wa.me/919527237213?text=Hi%20Dotfit%20Fitness!%20I%20just%20submitted%20the%20form%20and%20I%27d%20like%20to%20connect%20for%20my%20free%20trial."
+                    href={whatsappFollowUpUrl(submittedPlan)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 h-12 bg-[#25D366] text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-[#22c55e] transition-colors"
@@ -3519,7 +3522,7 @@ export default function Home() {
                       <Phone className="w-3.5 h-3.5" /> Call Now
                     </a>
                     <a
-                      href="https://wa.me/919527237213?text=Hi%20Dotfit%20Fitness!%20I%27d%20like%20to%20book%20a%20free%20trial%20session."
+                      href={whatsappInquiryUrl(selectedPlan)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-1 h-11 bg-[#25D366] hover:bg-[#22c55e] flex items-center justify-center gap-2 text-white font-black uppercase tracking-widest text-xs transition-all"
