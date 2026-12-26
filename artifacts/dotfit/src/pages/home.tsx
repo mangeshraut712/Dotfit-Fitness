@@ -799,6 +799,7 @@ export default function Home() {
   }
 
   const scrollTo = (id: string) => {
+    if (id === "contact" && formDone) setFormDone(false);
     setMobileMenuOpen(false);
     const target = document.getElementById(id);
     if (mobileMenuOpen && target) {
@@ -820,7 +821,6 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string) => {
-    setFormDone(false);
     form.setValue("plan", plan);
     setHandoffUrl(null);
     scrollTo("contact");
@@ -839,7 +839,7 @@ export default function Home() {
             onClose={() => setShowPopup(false)}
             onBook={() => {
               setShowPopup(false);
-              scrollTo("contact");
+              bookPlan("Free Trial");
             }}
           />
         )}
@@ -858,7 +858,7 @@ export default function Home() {
       >
         {dailyLabel} &nbsp;|&nbsp;
         <button
-          onClick={() => scrollTo("contact")}
+          onClick={() => bookPlan("Free Trial")}
           className="underline underline-offset-2 hover:no-underline"
         >
           Book Free Trial →
@@ -915,7 +915,7 @@ export default function Home() {
               Guide
             </a>
             <Button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("Free Trial")}
               className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-9 px-5 shadow-md shadow-primary/20"
             >
               Free Trial
@@ -1078,7 +1078,7 @@ export default function Home() {
 
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button
-        onClick={() => scrollTo("contact")}
+        onClick={() => bookPlan("Free Trial")}
         className="fixed left-0 top-1/2 z-50 hidden lg:flex items-center gap-2 bg-primary text-white font-black uppercase tracking-widest text-[11px] px-3 py-4 shadow-xl shadow-primary/30 hover:bg-primary/90 transition-colors"
         style={{
           writingMode: "vertical-rl",
@@ -1106,7 +1106,7 @@ export default function Home() {
           <MessageCircle className="w-4 h-4" /> WhatsApp
         </a>
         <button
-          onClick={() => scrollTo("contact")}
+          onClick={() => bookPlan("Free Trial")}
           className="flex-1 h-14 bg-primary text-white flex items-center justify-center gap-2 font-black uppercase tracking-widest text-xs"
         >
           <CalendarCheck className="w-4 h-4" /> Book Trial
@@ -1183,7 +1183,7 @@ export default function Home() {
               className="flex flex-col sm:flex-row gap-4 pb-20 md:pb-0"
             >
               <Button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 size="lg"
                 className="h-14 px-10 bg-primary hover:bg-primary/90 text-white rounded-none text-sm uppercase tracking-widest font-black group shadow-xl shadow-primary/30"
               >
@@ -2131,7 +2131,7 @@ export default function Home() {
               Buy Membership
             </a>
             <button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("Free Trial")}
               className="inline-flex items-center justify-center gap-2 h-12 px-7 border-2 border-gray-200 hover:border-primary text-gray-700 hover:text-primary font-black uppercase tracking-widest text-xs transition-colors"
             >
               Book Free Trial
@@ -2153,7 +2153,7 @@ export default function Home() {
               </p>
             </div>
             <button
-              onClick={() => scrollTo("contact")}
+              onClick={() => bookPlan("1 Year")}
               className="shrink-0 h-10 px-7 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs transition-colors"
             >
               Claim Your Spot →
@@ -2966,7 +2966,7 @@ export default function Home() {
                 Open Full Guide <ArrowRight className="w-4 h-4" />
               </a>
               <Button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-12 px-6 shadow-md shadow-primary/20"
               >
                 Book Free Trial
@@ -3159,7 +3159,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button
-                onClick={() => scrollTo("contact")}
+                onClick={() => bookPlan("Free Trial")}
                 className="h-16 px-12 bg-gray-950 hover:bg-gray-900 text-white font-black uppercase tracking-widest text-sm transition-colors shadow-2xl"
               >
                 Book Your Free Trial

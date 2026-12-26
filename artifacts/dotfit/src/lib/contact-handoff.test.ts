@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactApiErrorMessage, whatsappHandoffUrl } from "./contact-handoff";
+import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl } from "./contact-handoff";
 
 describe("contact API errors", () => {
   it("prefers a field error over the generic message", () => {
@@ -24,6 +24,14 @@ describe("contact API errors", () => {
 });
 
 describe("WhatsApp handoff", () => {
+  it("follows up on the saved plan without sending contact fields", () => {
+    const url = new URL(whatsappFollowUpUrl("3 Months"));
+    expect(url.origin + url.pathname).toBe("https://wa.me/919527237213");
+    const text = url.searchParams.get("text");
+    expect(text).toContain("3 Months");
+    expect(text).not.toMatch(/Name:|Phone:|Email:|Note:|free trial/i);
+  });
+
   it("includes the lead and skips a blank note", () => {
     const url = whatsappHandoffUrl({
       name: "Asha Patil",

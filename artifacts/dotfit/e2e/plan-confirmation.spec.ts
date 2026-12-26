@@ -4,9 +4,11 @@ for (const plan of ["3 Months", "Free Trial"]) {
   test(`a saved ${plan} request keeps its plan through follow-up`, async ({ page }) => {
     const submissions: string[] = [];
     await page.route("**/api/contacts", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
       submissions.push(route.request().postDataJSON().plan);
       await route.fulfill({ status: 201, json: { success: true } });
     });
+    await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
     await page.goto("/");
     const contact = page.locator("#contact");
     await contact.getByLabel("Full Name").fill("Test Member");
@@ -18,6 +20,7 @@ for (const plan of ["3 Months", "Free Trial"]) {
 
     const followUp = contact.getByRole("link", { name: "WhatsApp Now" });
     await expect(followUp).toBeVisible();
+    await expect(contact).toContainText(`Request received for ${plan}`);
     expect(submissions).toEqual([plan]);
     const text = new URL((await followUp.getAttribute("href"))!).searchParams.get("text");
     expect.soft(text?.toLowerCase()).toContain(plan.toLowerCase());
@@ -28,6 +31,15 @@ for (const plan of ["3 Months", "Free Trial"]) {
       await expect.soft(contact).not.toContainText("no payment needed");
     }
 
+    if (plan === "3 Months") {
+      await page.getByRole("button", { name: /book free trial/i }).first().click();
+      await expect(contact.getByRole("combobox")).toContainText("Free Trial");
+      await expect(followUp).toHaveCount(0);
+    } else {
+      await page.getByRole("button", { name: /claim your spot/i }).click();
+      await expect(contact.getByRole("combobox")).toContainText("1 Year");
+      await expect(followUp).toHaveCount(0);
+    }
     await page.getByRole("heading", { name: "6 Months", exact: true }).locator("..")
       .getByRole("button", { name: "Select Plan" }).click();
     await expect(contact.getByRole("combobox")).toContainText("6 Months");
