@@ -31,6 +31,10 @@ for (const plan of ["3 Months", "Free Trial"]) {
       await expect.soft(contact).not.toContainText("no payment needed");
     }
 
+    await page.getByRole("button", { name: /start my journey/i }).click();
+    await expect(followUp).toBeVisible();
+    await expect(contact).toContainText(`Request received for ${plan}`);
+
     if (plan === "3 Months") {
       await page.getByRole("button", { name: /book free trial/i }).first().click();
       await expect(contact.getByRole("combobox")).toContainText("Free Trial");

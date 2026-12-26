@@ -799,7 +799,6 @@ export default function Home() {
   }
 
   const scrollTo = (id: string) => {
-    if (id === "contact" && formDone) setFormDone(false);
     setMobileMenuOpen(false);
     const target = document.getElementById(id);
     if (mobileMenuOpen && target) {
@@ -821,6 +820,7 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string) => {
+    setFormDone(false);
     form.setValue("plan", plan);
     setHandoffUrl(null);
     scrollTo("contact");
