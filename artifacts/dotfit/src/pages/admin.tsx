@@ -243,17 +243,16 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
         queryClient.setQueryData<Contact[]>(["contacts", adminKey], (old) =>
           old ? old.map((x) => (x.id === updated.id ? updated : x)) : old
         );
-        setStatusOverrides((prev) => {
-          const next = { ...prev };
-          delete next[c.id];
-          return next;
-        });
-      } else {
-        setStatusOverrides((prev) => ({ ...prev, [c.id]: curr }));
       }
     } catch {
-      setStatusOverrides((prev) => ({ ...prev, [c.id]: curr }));
+      // Keep the cached contact when the update cannot be confirmed.
     } finally {
+      // An optimistic status must never mask later refreshes.
+      setStatusOverrides((prev) => {
+        const remaining = { ...prev };
+        delete remaining[c.id];
+        return remaining;
+      });
       setUpdatingIds((prev) => {
         const s = new Set(prev);
         s.delete(c.id);
