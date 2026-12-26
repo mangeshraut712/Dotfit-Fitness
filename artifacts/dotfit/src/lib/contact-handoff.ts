@@ -39,6 +39,14 @@ export function whatsappHandoffUrl(lead: ContactHandoff): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
+/** Ask about the current selection without sending the unfinished form. */
+export function whatsappInquiryUrl(plan: string): string {
+  const text = !plan || plan === "Free Trial"
+    ? "Hi Dotfit Fitness! I'd like to book a free trial session."
+    : `Hi Dotfit Fitness! I'd like to ask about ${plan}.`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
 /** A saved request needs only its plan in the follow-up, not the contact details. */
 export function whatsappFollowUpUrl(plan: string): string {
   const text = `Hi Dotfit Fitness! I submitted the form and would like to follow up on my request for ${plan}.`;

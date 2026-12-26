@@ -51,3 +51,25 @@ for (const plan of ["3 Months", "Free Trial"]) {
     expect(submissions).toEqual([plan]);
   });
 }
+
+test("the contact WhatsApp link follows the current offer before submission", async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+  await page.goto("/");
+  const contact = page.locator("#contact");
+  const link = contact.getByRole("link", { name: "WhatsApp", exact: true });
+  const message = async () => new URL((await link.getAttribute("href"))!).searchParams.get("text");
+
+  await page.getByRole("button", { name: /claim your spot/i }).click();
+  await expect(contact.getByRole("combobox")).toContainText("1 Year");
+  await contact.getByLabel("Full Name").fill("Test Member");
+  await contact.getByLabel("Email").fill("member@example.com");
+  expect.soft(await message()).toContain("1 Year");
+  expect.soft(await message()).not.toMatch(/free trial|submitted|Test Member|member@example.com/i);
+
+  await contact.getByRole("combobox").click();
+  await page.getByRole("option", { name: "6 Months" }).click();
+  expect.soft(await message()).toContain("6 Months");
+  await page.getByRole("button", { name: /book free trial/i }).first().click();
+  await expect(contact.getByRole("combobox")).toContainText("Free Trial");
+  expect(await message()).toMatch(/free trial/i);
+});

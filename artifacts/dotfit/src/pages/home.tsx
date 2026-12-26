@@ -5,7 +5,7 @@ import {
   useTransform,
   AnimatePresence,
 } from "framer-motion";
-import { useForm, type Resolver } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   MapPin,
@@ -67,7 +67,7 @@ import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
 import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
-import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl } from "@/lib/contact-handoff";
+import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "@/lib/contact-handoff";
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
 import { BASE_URL, assetUrl, pageUrl } from "@/lib/paths";
@@ -754,6 +754,8 @@ export default function Home() {
     resolver: zodResolver(contactSubmissionSchema) as Resolver<ContactFormValues>,
     defaultValues: { name: "", phone: "", email: "", plan: "", message: "" },
   });
+
+  const selectedPlan = useWatch({ control: form.control, name: "plan" });
 
   async function onSubmit(values: {
     name: string;
@@ -3520,7 +3522,7 @@ export default function Home() {
                       <Phone className="w-3.5 h-3.5" /> Call Now
                     </a>
                     <a
-                      href="https://wa.me/919527237213?text=Hi%20Dotfit%20Fitness!%20I%27d%20like%20to%20book%20a%20free%20trial%20session."
+                      href={whatsappInquiryUrl(selectedPlan)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-1 h-11 bg-[#25D366] hover:bg-[#22c55e] flex items-center justify-center gap-2 text-white font-black uppercase tracking-widest text-xs transition-all"
