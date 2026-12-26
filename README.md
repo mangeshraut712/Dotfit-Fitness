@@ -47,7 +47,7 @@ Framed captures of the live site (current UI).
 ## Why this project stands out
 
 - Premium landing page with strong conversion-focused design
-- Real free-trial booking flow backed by PostgreSQL
+- Trial and membership requests are saved in PostgreSQL. Before submission, the contact form’s WhatsApp link asks about the selected plan. After a successful submission, it follows up on the saved request. Neither link includes contact details.
 - AI Health & Fitness Coach with streaming + offline fallback
 - Lead management dashboard for gym staff (CSV exports use the browser-local date in the filename)
 - Polished SEO, metadata, and brand presentation
