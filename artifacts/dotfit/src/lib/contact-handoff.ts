@@ -38,3 +38,9 @@ export function whatsappHandoffUrl(lead: ContactHandoff): string {
   if (note) lines.push(`Note: ${note}`);
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
+
+/** A saved request needs only its plan in the follow-up, not the contact details. */
+export function whatsappFollowUpUrl(plan: string): string {
+  const text = `Hi Dotfit Fitness! I submitted the form and would like to follow up on my request for ${plan}.`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}

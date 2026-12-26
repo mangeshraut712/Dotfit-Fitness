@@ -67,7 +67,7 @@ import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
 import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
-import { contactApiErrorMessage, whatsappHandoffUrl } from "@/lib/contact-handoff";
+import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl } from "@/lib/contact-handoff";
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
 import { BASE_URL, assetUrl, pageUrl } from "@/lib/paths";
@@ -820,6 +820,7 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string) => {
+    setFormDone(false);
     form.setValue("plan", plan);
     setHandoffUrl(null);
     scrollTo("contact");
@@ -3305,7 +3306,7 @@ export default function Home() {
                   We'll call you within 30 minutes.
                 </p>
                 <div className="space-y-3 mb-6">
-                  {[
+                  {submittedPlan === "Free Trial" && [
                     "Our team will call to confirm your trial slot",
                     "You'll get a WhatsApp with directions & what to bring",
                     "Walk in, meet the trainers — no payment needed",
@@ -3322,7 +3323,7 @@ export default function Home() {
                 </div>
                 <div className="flex gap-3">
                   <a
-                    href="https://wa.me/919527237213?text=Hi%20Dotfit%20Fitness!%20I%20just%20submitted%20the%20form%20and%20I%27d%20like%20to%20connect%20for%20my%20free%20trial."
+                    href={whatsappFollowUpUrl(submittedPlan)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 h-12 bg-[#25D366] text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 hover:bg-[#22c55e] transition-colors"
