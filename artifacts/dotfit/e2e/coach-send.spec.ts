@@ -56,13 +56,15 @@ for (const outcome of ["online", "offline"]) {
       await expect(
         dialog.getByText(prompt, { exact: true }).first(),
       ).toBeVisible();
-      await expect(
-        dialog
-          .getByText(outcome === "online" ? "Test response" : "Offline", {
-            exact: true,
-          })
-          .first(),
-      ).toBeVisible();
+      const reply =
+        outcome === "online"
+          ? dialog.getByText("Test response", { exact: true })
+          : dialog.getByText(/your gym-side fitness assistant/);
+      await expect(reply).toBeVisible();
+      await expect(reply).toHaveCount(1);
+      if (outcome === "offline") {
+        await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+      }
       expect.soft(creations).toBe(2);
       expect.soft(messages).toEqual(outcome === "online" ? [prompt] : []);
       await expect
