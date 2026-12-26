@@ -121,6 +121,7 @@ The chatbot focuses on:
 It supports:
 
 - Streaming SSE responses
+- One message at a time, including while the coach opens a new conversation
 - Session memory
 - Offline smart replies
 
