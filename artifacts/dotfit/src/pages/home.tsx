@@ -690,6 +690,7 @@ export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerLogoRef = useRef<HTMLButtonElement>(null);
   const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
@@ -697,17 +698,22 @@ export default function Home() {
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
   const [submittedName, setSubmittedName] = useState("");
   const [submittedPlan, setSubmittedPlan] = useState("");
+  const offerRemainingMs = useRef(20_000);
   const [showPopup, setShowPopup] = useState(false);
   const dailyLabel = useDailyLabel();
   const gymStatus = useGymStatus();
 
   useEffect(() => {
     if (mobileMenuOpen || sessionStorage.getItem("df_popup")) return;
+    const started = performance.now();
     const t = setTimeout(() => {
       setShowPopup(true);
       sessionStorage.setItem("df_popup", "1");
-    }, 20000);
-    return () => clearTimeout(t);
+    }, offerRemainingMs.current);
+    return () => {
+      clearTimeout(t);
+      offerRemainingMs.current = Math.max(0, offerRemainingMs.current - (performance.now() - started));
+    };
   }, [mobileMenuOpen]);
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 600], [0, 160]);
@@ -734,7 +740,10 @@ export default function Home() {
     const menu = mobileMenuRef.current;
     const desktop = window.matchMedia("(min-width: 48rem)");
     const closeOnDesktop = () => {
-      if (desktop.matches) menu?.close();
+      if (!desktop.matches || !menu?.open) return;
+      menu.close();
+      // The mobile trigger is hidden at this breakpoint.
+      headerLogoRef.current?.focus({ preventScroll: true });
     };
     desktop.addEventListener("change", closeOnDesktop);
     closeOnDesktop();
@@ -874,6 +883,7 @@ export default function Home() {
       >
         <div className="container mx-auto px-4 md:px-6 flex items-center gap-4 md:gap-8">
           <button
+            ref={headerLogoRef}
             type="button"
             className="cursor-pointer bg-transparent border-0 p-0 flex items-center shrink-0"
             onClick={() => scrollTo("hero")}
@@ -946,7 +956,10 @@ export default function Home() {
         id="mobile-menu"
         aria-label="Mobile navigation menu"
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-white text-gray-900"
-        onClose={() => setMobileMenuOpen(false)}
+        onClose={(event) => {
+          // A queued close can arrive after a quick reopen.
+          setMobileMenuOpen(event.currentTarget.open);
+        }}
       >
         <div className="mt-14 h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain">
           <div className="flex min-h-full flex-col items-center justify-center gap-6 px-4 pb-6">

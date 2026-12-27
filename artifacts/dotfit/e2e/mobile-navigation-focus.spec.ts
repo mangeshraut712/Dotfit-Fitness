@@ -46,11 +46,49 @@ test("short screens can reach the entire menu and resizing closes it", async ({ 
   await expect(first).toBeInViewport();
   await dialog.getByRole("button", { name: "Go to About section" }).click({ trial: true, timeout: 4000 });
 
+  // Reopen before the browser delivers the previous dialog's queued close event.
+  await page.evaluate(async () => {
+    const menu = document.querySelector<HTMLDialogElement>("#mobile-menu")!;
+    const closed = new Promise<void>((resolve) => menu.addEventListener("close", () => resolve(), { once: true }));
+    menu.querySelector<HTMLButtonElement>('[aria-label="Close menu"]')!.click();
+    document.querySelector<HTMLButtonElement>('[aria-controls="mobile-menu"]')!.click();
+    await closed;
+    await new Promise(requestAnimationFrame);
+  });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('[aria-controls="mobile-menu"]')).toHaveAttribute("aria-expanded", "true");
+
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator('[aria-controls="mobile-menu"]')).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("navigation", { name: "Main navigation" })
+    .getByRole("button", { name: "Go to top — Dotfit Fitness" })).toBeFocused();
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(dialog).toBeHidden();
   await open.click();
   await dialog.getByRole("button", { name: "Close menu" }).click();
   await expect(open).toBeFocused();
+});
+
+test("the offer countdown pauses while mobile navigation is open", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:5173").origin;
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.clock.install();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.focus();
+  await page.clock.fastForward(12_000);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#mobile-menu")).toBeVisible();
+  await page.clock.fastForward(25_000);
+  const offer = page.locator("#offer-title");
+  await expect(offer).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await expect(offer).toHaveCount(0);
+  await page.clock.fastForward(9_000);
+  await expect(offer).toBeVisible();
 });
