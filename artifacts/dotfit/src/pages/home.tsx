@@ -628,6 +628,16 @@ function useDailyLabel() {
 }
 
 /* ─── SCHEDULE data ──────────────────────────────────────────────────────── */
+// Some browsers focus a scroll region without scrolling it on arrow keys.
+function scrollTable(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  const region = event.currentTarget;
+  if (region.scrollWidth <= region.clientWidth) return;
+  event.preventDefault();
+  region.scrollLeft += event.key === "ArrowRight" ? 80 : -80;
+}
+
 const schedule = [
   {
     time: "6:00 – 8:00 AM",
@@ -1880,23 +1890,30 @@ export default function Home() {
                   </motion.div>
                 ))}
               </div>
-              <div className="overflow-x-auto">
+              <div
+                role="region"
+                aria-labelledby="weekly-schedule"
+                onKeyDown={scrollTable}
+                tabIndex={0}
+                className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-display font-black uppercase tracking-widest text-primary">
+                  <h3 id="weekly-schedule" className="text-sm font-display font-black uppercase tracking-widest text-primary">
                     Weekly Schedule
                   </h3>
                   <span className="text-white/80 text-xs font-medium">
                     Sunday: 6 AM – 12 PM · Closed rest of day
                   </span>
                 </div>
-                <table className="w-full text-xs border-collapse min-w-[500px]">
+                <table aria-labelledby="weekly-schedule" className="w-full text-xs border-collapse min-w-[500px]">
                   <thead>
                     <tr>
-                      <th className="bg-primary text-white px-3 py-2.5 text-left font-black uppercase tracking-wider text-xs whitespace-nowrap">
+                      <th scope="col" className="bg-primary text-white px-3 py-2.5 text-left font-black uppercase tracking-wider text-xs whitespace-nowrap">
                         Time Slot
                       </th>
                       {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                         <th
+                          scope="col"
                           key={d}
                           className="bg-white/10 text-white px-3 py-2.5 font-black uppercase tracking-wider text-center"
                         >
@@ -1911,9 +1928,9 @@ export default function Home() {
                         key={i}
                         className={i % 2 === 0 ? "bg-white/[0.03]" : ""}
                       >
-                        <td className="px-3 py-2.5 text-white/80 font-bold whitespace-nowrap border-b border-white/5">
+                        <th scope="row" className="text-left px-3 py-2.5 text-white/80 font-bold whitespace-nowrap border-b border-white/5">
                           {row.time}
-                        </td>
+                        </th>
                         {[
                           row.mon,
                           row.tue,
@@ -2031,18 +2048,25 @@ export default function Home() {
           </div>
 
           {/* Membership comparison table */}
-          <div className="overflow-x-auto">
-            <h3 className="text-center text-lg font-display font-black uppercase tracking-widest text-gray-900 mb-6">
+          <div
+            role="region"
+            aria-labelledby="plan-comparison"
+            onKeyDown={scrollTable}
+            tabIndex={0}
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <h3 id="plan-comparison" className="text-center text-lg font-display font-black uppercase tracking-widest text-gray-900 mb-6">
               What's Included — Plan Comparison
             </h3>
-            <table className="w-full border-collapse min-w-[640px] text-sm">
+            <table aria-labelledby="plan-comparison" className="w-full border-collapse min-w-[640px] text-sm">
               <thead>
                 <tr className="border-b-2 border-gray-100">
-                  <th className="text-left px-4 py-3 font-black text-xs uppercase tracking-widest text-gray-500 w-48">
+                  <th scope="col" className="text-left px-4 py-3 font-black text-xs uppercase tracking-widest text-gray-500 w-48">
                     Feature
                   </th>
                   {["1 Month", "3 Months", "6 Months", "1 Year"].map((p) => (
                     <th
+                      scope="col"
                       key={p}
                       className="text-center px-4 py-3 font-black text-xs uppercase tracking-widest text-gray-900 w-1/5"
                     >
@@ -2095,15 +2119,21 @@ export default function Home() {
                     key={i}
                     className={`border-b border-gray-50 ${i % 2 === 0 ? "bg-[#f8fbf3]/40" : ""}`}
                   >
-                    <td className="px-4 py-3 font-bold text-gray-700 text-xs">
+                    <th scope="row" className="text-left px-4 py-3 font-bold text-gray-700 text-xs">
                       {row.feature}
-                    </td>
+                    </th>
                     {row.vals.map((v, j) => (
                       <td key={j} className="text-center px-4 py-3">
                         {v === true ? (
-                          <Check className="w-4 h-4 text-primary mx-auto" />
+                          <>
+                            <Check aria-hidden="true" className="w-4 h-4 text-primary mx-auto" />
+                            <span className="sr-only">Included</span>
+                          </>
                         ) : v === false ? (
-                          <X className="w-4 h-4 text-gray-600 mx-auto" />
+                          <>
+                            <X aria-hidden="true" className="w-4 h-4 text-gray-600 mx-auto" />
+                            <span className="sr-only">Not included</span>
+                          </>
                         ) : (
                           <span className="text-xs font-black text-primary uppercase tracking-widest">
                             {v}
