@@ -24,3 +24,27 @@ test("mobile navigation receives keyboard focus and Escape restores the trigger"
   await expect(open).toHaveAttribute("aria-expanded", "false");
   await expect(open).toBeFocused();
 });
+
+test("short screens can reach the entire menu and resizing closes it", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:5173").origin;
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.click();
+  const dialog = page.getByRole("dialog", { name: "Mobile navigation menu" });
+  await dialog.getByRole("link", { name: "LinkedIn" }).click({ trial: true, timeout: 4000 });
+  await dialog.getByRole("button", { name: "Go to About section" }).click({ trial: true, timeout: 4000 });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator('[aria-controls="mobile-menu"]')).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(dialog).toBeHidden();
+  await open.click();
+  await dialog.getByRole("button", { name: "Close menu" }).click();
+  await expect(open).toBeFocused();
+});
