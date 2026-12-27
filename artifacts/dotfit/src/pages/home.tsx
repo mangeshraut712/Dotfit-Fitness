@@ -783,6 +783,7 @@ export default function Home() {
   });
 
   const { isSubmitting } = form.formState;
+  const planPointer = useRef<{ x: number; y: number } | null>(null);
   const selectedPlan = useWatch({ control: form.control, name: "plan" });
 
   async function onSubmit(values: {
@@ -3513,7 +3514,11 @@ export default function Home() {
                               <SelectValue placeholder="Select a plan or inquiry" />
                             </SelectTrigger>
                           </FormControl>
-                          <SelectContent className="rounded-none border-gray-200">
+                          <SelectContent
+                            position="item-aligned"
+                            className="rounded-none border-gray-200"
+                            onCloseAutoFocus={() => { planPointer.current = null; }}
+                          >
                             {[
                               "Free Trial",
                               "1 Month",
@@ -3524,7 +3529,23 @@ export default function Home() {
                               "Zumba / Yoga Classes",
                               "General Inquiry",
                             ].map((v) => (
-                              <SelectItem key={v} value={v}>
+                              <SelectItem
+                                key={v}
+                                value={v}
+                                onPointerMove={(event) => {
+                                  if (event.pointerType !== "mouse") return;
+                                  // WebKit can repeat the same coordinates as keyboard scrolling moves the list.
+                                  const { clientX: x, clientY: y } = event;
+                                  const previous = planPointer.current;
+                                  planPointer.current = { x, y };
+                                  if (previous?.x === x && previous.y === y && document.activeElement?.matches(":focus-visible")) {
+                                    event.preventDefault();
+                                  }
+                                }}
+                                onPointerLeave={(event) => {
+                                  if (event.currentTarget.matches(":focus-visible")) event.preventDefault();
+                                }}
+                              >
                                 {v === "Free Trial"
                                   ? "Free Trial (No payment required)"
                                   : v}
