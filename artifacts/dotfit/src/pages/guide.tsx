@@ -463,15 +463,18 @@ function ExerciseCard({ exercise, index }: { exercise: Exercise; index: number }
 
 export default function GuidePage() {
   const [active, setActive] = useState(1);
-  const overview = useRef<HTMLElement>(null);
+  const selector = useRef<HTMLDivElement>(null);
+  const introduction = useRef<HTMLDivElement>(null);
 
   function selectLevel(next: number) {
     if (next === active) return;
     setActive(next);
 
-    // The sticky selector starts just after the overview in normal document flow.
-    const offset = overview.current?.getBoundingClientRect().bottom ?? 0;
-    if (offset < 0) window.scrollBy({ top: offset, behavior: "instant" });
+    // Only reveal introduction content hidden behind the pinned level buttons.
+    if (selector.current && introduction.current) {
+      const offset = introduction.current.getBoundingClientRect().top - selector.current.getBoundingClientRect().bottom;
+      if (offset < 0) window.scrollBy({ top: Math.floor(offset), behavior: "instant" });
+    }
   }
 
   useEffect(() => {
@@ -496,7 +499,7 @@ export default function GuidePage() {
         </div>
       </div>
 
-      <section ref={overview} className="training-guide bg-gray-950 text-white py-14 md:py-20">
+      <section className="training-guide bg-gray-950 text-white py-14 md:py-20">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl grid md:grid-cols-[1.4fr_.8fr] gap-10 items-end">
           <div>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
@@ -533,7 +536,7 @@ export default function GuidePage() {
         </div>
       </section>
 
-      <div className="sticky top-0 z-40 bg-white border-b border-gray-100">
+      <div ref={selector} className="sticky top-0 z-40 bg-white border-b border-gray-100">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl py-3 flex items-center gap-2 overflow-x-auto">
           {visibleLevels.map((n) => (
             <button
@@ -555,7 +558,7 @@ export default function GuidePage() {
       <section className="bg-[#f8fbf3] border-b border-gray-100">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl py-6 md:py-8 grid md:grid-cols-[1fr_auto] gap-4 md:items-center">
           <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div ref={introduction} className="flex flex-wrap items-center gap-2 mb-2">
               <span className="text-[10px] font-black uppercase tracking-widest text-primary">{level.phase}</span>
               <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 bg-white border border-gray-200 text-gray-500">{level.badge}</span>
               <span className="text-[10px] font-black uppercase tracking-widest px-2 py-0.5 bg-gray-100 text-gray-500">{level.frequency}</span>

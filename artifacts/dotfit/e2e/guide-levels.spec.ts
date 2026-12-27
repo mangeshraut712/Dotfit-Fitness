@@ -24,3 +24,25 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1360, height: 800 
     }
   });
 }
+test("switching levels keeps a visible introduction in place under the pinned selector", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(page.url()).origin || route.request().isNavigationRequest()
+      ? route.continue()
+      : route.abort();
+  });
+  await page.goto("/guide");
+  const title = page.locator("main h2").first();
+  await expect(title).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const offset = await page.locator(".training-guide").evaluate(el => {
+    window.scrollBy({ top: el.getBoundingClientRect().bottom + 10, behavior: "instant" });
+    return window.scrollY;
+  });
+  await expect(title).toBeInViewport({ ratio: 1 });
+  const level = page.getByRole("button", { name: "Level 2", exact: true });
+  await level.click();
+  await expect(level).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => window.scrollY)).toBe(offset);
+});
