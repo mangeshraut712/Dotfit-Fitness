@@ -29,7 +29,7 @@ test("the timed offer keeps its actions reachable on a short screen", async ({ p
 });
 
 for (const panel of ["menu", "coach"] as const) {
-  test(`Escape dismisses only the offer above the ${panel}`, async ({ page, baseURL }) => {
+  test(`Escape preserves focus when the timed offer meets the ${panel}`, async ({ page, baseURL }) => {
     const origin = new URL(baseURL ?? "http://localhost:5173").origin;
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
@@ -48,10 +48,24 @@ for (const panel of ["menu", "coach"] as const) {
     await expect(target).toBeFocused();
     await page.clock.fastForward(21_000);
     const offer = page.getByRole("dialog", { name: /Your First Session Is Free/i });
+    const toggle = page.locator(menu ? '[aria-controls="mobile-menu"]' : '[aria-controls="dotfit-coach-panel"]');
+    // Native mobile navigation pauses the offer countdown until the menu closes.
+    if (menu && await page.locator("dialog#mobile-menu").count()) {
+      await expect(offer).toHaveCount(0);
+      await expect(target).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(toggle).toBeFocused();
+      await page.clock.fastForward(21_000);
+      await expect(offer.getByRole("button", { name: "Close special offer" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(offer).toHaveCount(0);
+      await expect(toggle).toBeFocused();
+      return;
+    }
     await expect(offer.getByRole("button", { name: "Close special offer" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(offer).toHaveCount(0);
-    const toggle = page.locator(menu ? '[aria-controls="mobile-menu"]' : '[aria-controls="dotfit-coach-panel"]');
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(target).toBeFocused();
     await page.keyboard.press("Escape");
