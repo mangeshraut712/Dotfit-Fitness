@@ -699,16 +699,28 @@ export default function Home() {
   const [submittedName, setSubmittedName] = useState("");
   const [submittedPlan, setSubmittedPlan] = useState("");
   const offerRemainingMs = useRef(20_000);
+  const offerShown = useRef(false);
   const [showPopup, setShowPopup] = useState(false);
   const dailyLabel = useDailyLabel();
   const gymStatus = useGymStatus();
 
   useEffect(() => {
-    if (mobileMenuOpen || sessionStorage.getItem("df_popup")) return;
+    if (mobileMenuOpen || offerShown.current) return;
+    try {
+      if (sessionStorage.getItem("df_popup")) return;
+    } catch {
+      // Skip the optional offer when we cannot check whether it was shown.
+      return;
+    }
     const started = performance.now();
     const t = setTimeout(() => {
+      offerShown.current = true;
       setShowPopup(true);
-      sessionStorage.setItem("df_popup", "1");
+      try {
+        sessionStorage.setItem("df_popup", "1");
+      } catch {
+        // The in-memory flag still prevents repeats when storage is full.
+      }
     }, offerRemainingMs.current);
     return () => {
       clearTimeout(t);

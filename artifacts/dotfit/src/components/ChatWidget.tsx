@@ -166,7 +166,8 @@ export default function ChatWidget() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const clearEpochRef = useRef(0);
-  const pendingQueueRef = useRef<PendingDeletionQueue>(
+  // Parent updates such as closing the menu must not re-read browser storage.
+  const [pendingQueue] = useState(() =>
     new PendingDeletionQueue(
       typeof sessionStorage !== "undefined"
         ? parsePendingDeletions(sessionStorage.getItem(PENDING_DELETIONS_KEY))
@@ -178,7 +179,7 @@ export default function ChatWidget() {
   const persistPendingQueue = useCallback(() => {
     if (typeof sessionStorage === "undefined") return;
     try {
-      const items = pendingQueueRef.current.toArray();
+      const items = pendingQueue.toArray();
       if (items.length === 0) {
         sessionStorage.removeItem(PENDING_DELETIONS_KEY);
       } else {
@@ -190,11 +191,11 @@ export default function ChatWidget() {
     } catch {
       // Ignore storage errors in restricted contexts
     }
-  }, []);
+  }, [pendingQueue]);
 
   const flushQueue = useCallback((): Promise<FlushResult> => {
     const run = async () => {
-      const result = await pendingQueueRef.current.flush(deleteConversation);
+      const result = await pendingQueue.flush(deleteConversation);
       persistPendingQueue();
       return result;
     };
@@ -209,7 +210,7 @@ export default function ChatWidget() {
     });
     flushPromiseRef.current = p;
     return p;
-  }, [persistPendingQueue]);
+  }, [pendingQueue, persistPendingQueue]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -250,7 +251,7 @@ export default function ChatWidget() {
     if (!open || initialized) return;
     setInitialized(true);
 
-    if (pendingQueueRef.current.size > 0) {
+    if (pendingQueue.size > 0) {
       void flushQueue().then((res) => {
         if (!res.allSucceeded) reportClearFailure();
       });
@@ -302,7 +303,7 @@ export default function ChatWidget() {
         setOfflineMode(true);
         return undefined;
       });
-  }, [open, initialized, flushQueue]);
+  }, [open, initialized, flushQueue, pendingQueue]);
 
   function rememberChat(id: number, token: string) {
     sessionStorage.setItem(STORAGE_KEY, serializeStoredChat({ id, token }));
@@ -316,7 +317,7 @@ export default function ChatWidget() {
   }
 
   async function discardConversation(id: number, token: string) {
-    pendingQueueRef.current.enqueue(id, token);
+    pendingQueue.enqueue(id, token);
     persistPendingQueue();
     const res = await flushQueue();
     if (!res.allSucceeded) {
@@ -520,10 +521,10 @@ export default function ChatWidget() {
     setInitialized(true);
     setClearNotice(null);
     if (activeConvId && activeToken) {
-      pendingQueueRef.current.enqueue(activeConvId, activeToken);
+      pendingQueue.enqueue(activeConvId, activeToken);
     }
     if (storedSession) {
-      pendingQueueRef.current.enqueue(storedSession.id, storedSession.token);
+      pendingQueue.enqueue(storedSession.id, storedSession.token);
     }
     persistPendingQueue();
     void flushQueue().then((res) => {

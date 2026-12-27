@@ -92,3 +92,27 @@ test("the offer countdown pauses while mobile navigation is open", async ({ page
   await page.clock.fastForward(9_000);
   await expect(offer).toBeVisible();
 });
+
+test("closing the menu keeps navigation usable when offer storage is unavailable", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL ?? "http://localhost:5173").origin;
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: "Open menu" });
+  await open.click();
+  await page.evaluate(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() { throw new DOMException("Storage disabled", "SecurityError"); },
+    });
+  });
+  await page.keyboard.press("Escape");
+  await expect(open).toHaveAttribute("aria-expanded", "false");
+  await open.click();
+  await expect(page.getByRole("dialog", { name: "Mobile navigation menu" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
