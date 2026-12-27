@@ -806,6 +806,8 @@ export default function Home() {
   useEffect(() => {
     const target = nextFocus.current;
     nextFocus.current = null;
+    // A response can arrive while the timed offer or mobile menu covers the form.
+    if (showPopup || mobileMenuOpen) return;
     if (target === "result" && resultHeading.current) {
       resultHeading.current.focus({ preventScroll: true });
       resultHeading.current.scrollIntoView({ block: "center", behavior: "instant" });
@@ -816,7 +818,7 @@ export default function Home() {
         name.scrollIntoView({ block: "center", behavior: "instant" });
       }
     }
-  }, [formDone, handoffUrl]);
+  }, [formDone, handoffUrl, showPopup, mobileMenuOpen]);
 
   async function onSubmit(values: {
     name: string;

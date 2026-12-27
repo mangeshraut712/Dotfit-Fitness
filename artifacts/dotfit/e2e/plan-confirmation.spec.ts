@@ -129,3 +129,35 @@ for (const status of [201, 503]) {
     expect(submissions).toEqual(["3 Months"]);
   });
 }
+
+test("a delayed contact result leaves the timed offer in front", async ({ page }) => {
+  await page.clock.install();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/contacts", async (route) => {
+    await pending;
+    await route.fulfill({ status: 201, json: { success: true } });
+  });
+  await page.goto("/");
+  const contact = page.locator("#contact");
+  await contact.getByLabel("Full Name").fill("Test Member");
+  await contact.getByLabel("Phone / WhatsApp").fill("9000000000");
+  await contact.getByLabel("Email").fill("member@example.com");
+  await contact.getByRole("combobox").click();
+  await page.getByRole("option", { name: "3 Months" }).click();
+  const request = page.waitForRequest("**/api/contacts");
+  await contact.getByRole("button", { name: /submit/i }).click();
+  const close = page.getByRole("button", { name: "Close special offer" });
+  try {
+    await request;
+    await page.clock.fastForward(21_000);
+    await expect(close).toBeVisible();
+  } finally {
+    release();
+  }
+
+  const result = contact.locator("h3").filter({ hasText: /You're In/i });
+  await expect(result).toBeAttached();
+  await expect(result).not.toBeFocused();
+  await expect(close).toBeVisible();
+});
