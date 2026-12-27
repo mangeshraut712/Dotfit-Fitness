@@ -882,13 +882,13 @@ export default function Home() {
     }
   }
 
-  const scrollTo = (id: string) => {
+  const scrollTo = (id: string, keyboardJump = false) => {
     mobileMenuRef.current?.close();
     const target = document.getElementById(id);
-    if (mobileMenuOpen && target) {
+    if ((mobileMenuOpen || keyboardJump) && target) {
       target.querySelector<HTMLElement>("h1, h2, h3")?.focus({ preventScroll: true });
     }
-    target?.scrollIntoView({ behavior: "smooth" });
+    target?.scrollIntoView({ behavior: keyboardJump ? "instant" : "smooth" });
   };
 
   const sectionIds = {
@@ -986,8 +986,8 @@ export default function Home() {
               <button
                 key={item}
                 role="menuitem"
-                onClick={() =>
-                  scrollTo(sectionIds[item as keyof typeof sectionIds])
+                onClick={(event) =>
+                  scrollTo(sectionIds[item as keyof typeof sectionIds], event.detail === 0)
                 }
                 aria-label={`Navigate to ${item} section`}
                 className={`text-xs font-bold transition-colors uppercase tracking-widest ${isScrolled ? "text-gray-700 hover:text-primary" : "text-white/90 hover:text-primary"}`}
@@ -3684,7 +3684,7 @@ export default function Home() {
       </section>
 
       {/* ════════════════════ FIND US ════════════════════════════════════ */}
-      <section id="location" className="bg-gray-950 text-white">
+      <section id="location" className="scroll-mt-6 bg-gray-950 text-white">
         <div className="container mx-auto px-4 md:px-6 py-16">
           <div className="max-w-3xl mx-auto">
             <h2 tabIndex={-1} className="text-3xl font-display font-black uppercase tracking-wider mb-8 border-b border-white/10 pb-5">
