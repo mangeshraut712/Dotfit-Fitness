@@ -546,6 +546,7 @@ export default function ChatWidget() {
       setOfflineMode(true);
       return;
     }
+    if (clearBlocked) setOfflineMode(false);
     setClearBlocked(false);
     setConversation(null);
     setClearNotice(null);

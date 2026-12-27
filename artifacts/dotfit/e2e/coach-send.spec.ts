@@ -109,6 +109,8 @@ test("clearing a restored chat can be retried when browser storage is unavailabl
   await clear.click();
   await expect(coach.getByText("Example question")).toHaveCount(0);
   await expect(coach.getByRole("alert")).toContainText("Clear again");
+  await expect(coach.getByText("Offline", { exact: true })).toBeVisible();
+  await expect(coach.getByText(/Local knowledge only/)).toBeVisible();
   const input = coach.getByLabel("Message the AI coach");
   await input.fill("When is the gym open?");
   await input.press("Enter");
@@ -117,5 +119,7 @@ test("clearing a restored chat can be retried when browser storage is unavailabl
   await clear.click();
   await expect.poll(() => calls).toEqual(["GET", "DELETE"]);
   await expect(coach.getByRole("alert")).toHaveCount(0);
+  await expect(coach.getByText("Online", { exact: true })).toBeVisible();
+  await expect(coach.getByText(/Local knowledge only/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
