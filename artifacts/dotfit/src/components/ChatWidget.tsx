@@ -166,7 +166,7 @@ export default function ChatWidget() {
   const abortRef = useRef<AbortController | null>(null);
   const clearEpochRef = useRef(0);
   // Parent updates such as closing the menu must not re-read browser storage.
-  const [{ pendingQueue, localOnly }] = useState(() => {
+  const [{ pendingQueue, localOnly }, setStorage] = useState(() => {
     try {
       const saved = sessionStorage.getItem(PENDING_DELETIONS_KEY);
       return { pendingQueue: new PendingDeletionQueue(parsePendingDeletions(saved)), localOnly: false };
@@ -179,7 +179,6 @@ export default function ChatWidget() {
   const flushPromiseRef = useRef<Promise<FlushResult> | null>(null);
 
   const persistPendingQueue = useCallback(() => {
-    if (typeof sessionStorage === "undefined") return;
     try {
       const items = pendingQueue.toArray();
       if (items.length === 0) {
@@ -253,16 +252,26 @@ export default function ChatWidget() {
     if (!open || initialized || localOnly) return;
     setInitialized(true);
 
+    // Storage can become unavailable between page load and the first
+    // open. Check before starting any remote work or flushing the queue.
+    let stored: StoredChat | null;
+    try {
+      stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+      if (!stored) sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      setStorage({ pendingQueue, localOnly: true });
+      setOfflineMode(true);
+      return;
+    }
+
     if (pendingQueue.size > 0) {
       void flushQueue().then((res) => {
         if (!res.allSucceeded) reportClearFailure();
       });
     }
 
-    const stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
     const clearEpoch = clearEpochRef.current;
     if (!stored) {
-      sessionStorage.removeItem(STORAGE_KEY);
       void startNewConversation();
       return;
     }

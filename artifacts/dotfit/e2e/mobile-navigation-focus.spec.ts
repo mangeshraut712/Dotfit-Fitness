@@ -117,8 +117,11 @@ test("closing the menu keeps navigation usable when offer storage is unavailable
   expect(errors).toEqual([]);
 });
 
-for (const blocked of ["property", "read"]) {
-  test(`navigation loads with a local-only coach when storage ${blocked} fails at startup`, async ({ page, baseURL }) => {
+for (const [blocked, when] of [
+  ["property", "at startup"], ["read", "at startup"],
+  ["property", "after loading"], ["read", "after loading"], ["remove", "after loading"],
+]) {
+  test(`navigation loads with a local-only coach when storage ${blocked} fails ${when}`, async ({ page, baseURL }) => {
     const origin = new URL(baseURL ?? "http://localhost:5173").origin;
     const requests: string[] = [];
     await page.route("**/*", (route) => {
@@ -126,11 +129,13 @@ for (const blocked of ["property", "read"]) {
       if (url.pathname.includes("/api/openrouter/")) requests.push(url.pathname);
       return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
     });
-    await page.addInitScript((mode) => {
+    const blockStorage = (mode: string) => {
       const deny = () => { throw new DOMException("Storage disabled", "SecurityError"); };
       if (mode === "property") Object.defineProperty(window, "sessionStorage", { get: deny });
+      else if (mode === "remove") Storage.prototype.removeItem = deny;
       else Storage.prototype.getItem = deny;
-    }, blocked);
+    };
+    if (when === "at startup") await page.addInitScript(blockStorage, blocked);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     const open = page.getByRole("button", { name: "Open menu" });
@@ -138,6 +143,7 @@ for (const blocked of ["property", "read"]) {
     await open.click();
     await page.keyboard.press("Escape");
     await expect(open).toBeFocused();
+    if (when === "after loading") await page.evaluate(blockStorage, blocked);
     await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
     const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
     await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
