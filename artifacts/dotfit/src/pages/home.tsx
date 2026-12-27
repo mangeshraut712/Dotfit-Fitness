@@ -751,7 +751,14 @@ export default function Home() {
     applyPageMeta(HOME_PAGE_META);
     const id = window.location.hash.replace(/^#/, "");
     if (!id) return;
-    document.getElementById(id)?.scrollIntoView();
+    const target = document.getElementById(id);
+    if (id === "contact") {
+      if (document.activeElement !== document.body) return;
+      target?.querySelector("h2")?.focus({ preventScroll: true });
+      target?.scrollIntoView({ behavior: "instant" });
+      return;
+    }
+    target?.scrollIntoView();
   }, []);
 
   useEffect(() => {
