@@ -533,6 +533,10 @@ function OfferPopup({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       aria-labelledby="offer-title"
+      onKeyDown={(event) => {
+        // Let the native dialog dismiss itself without closing the panel behind it.
+        if (event.key === "Escape") event.stopPropagation();
+      }}
       className="fixed inset-0 m-0 open:flex h-dvh max-h-none w-full max-w-none flex-col items-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-sm backdrop:bg-transparent"
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
