@@ -236,7 +236,10 @@ function StatBox({
 }
 
 /* ─── BMI Calculator ─────────────────────────────────────────────────────── */
-function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
+function BmiCalculator({ onBook, bookingDisabled }: {
+  onBook: (plan: string) => void;
+  bookingDisabled: boolean;
+}) {
   const [weight, setWeight] = useState("");
   const [heightCm, setHeightCm] = useState("");
   const [age, setAge] = useState("");
@@ -497,6 +500,7 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
                   {result.plan} Membership
                 </div>
                 <button
+                  disabled={bookingDisabled}
                   onClick={() => onBook(result.plan)}
                   className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-colors"
                 >
@@ -515,9 +519,11 @@ function BmiCalculator({ onBook }: { onBook: (plan: string) => void }) {
 function OfferPopup({
   onClose,
   onBook,
+  bookingDisabled,
 }: {
   onClose: () => void;
   onBook: () => void;
+  bookingDisabled: boolean;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -591,6 +597,7 @@ function OfferPopup({
             </div>
           </div>
           <button
+            disabled={bookingDisabled}
             onClick={onBook}
             className="w-full h-13 py-4 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-sm mb-3 transition-colors flex items-center justify-center gap-2"
           >
@@ -755,6 +762,7 @@ export default function Home() {
     defaultValues: { name: "", phone: "", email: "", plan: "", message: "" },
   });
 
+  const { isSubmitting } = form.formState;
   const selectedPlan = useWatch({ control: form.control, name: "plan" });
 
   async function onSubmit(values: {
@@ -838,6 +846,7 @@ export default function Home() {
       <AnimatePresence>
         {showPopup && (
           <OfferPopup
+            bookingDisabled={isSubmitting}
             onClose={() => setShowPopup(false)}
             onBook={() => {
               setShowPopup(false);
@@ -860,6 +869,7 @@ export default function Home() {
       >
         {dailyLabel} &nbsp;|&nbsp;
         <button
+          disabled={isSubmitting}
           onClick={() => bookPlan("Free Trial")}
           className="underline underline-offset-2 hover:no-underline"
         >
@@ -917,6 +927,7 @@ export default function Home() {
               Guide
             </a>
             <Button
+              disabled={isSubmitting}
               onClick={() => bookPlan("Free Trial")}
               className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-9 px-5 shadow-md shadow-primary/20"
             >
@@ -1080,6 +1091,7 @@ export default function Home() {
 
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button
+        disabled={isSubmitting}
         onClick={() => bookPlan("Free Trial")}
         className="fixed left-0 top-1/2 z-50 hidden lg:flex items-center gap-2 bg-primary text-white font-black uppercase tracking-widest text-[11px] px-3 py-4 shadow-xl shadow-primary/30 hover:bg-primary/90 transition-colors"
         style={{
@@ -1108,6 +1120,7 @@ export default function Home() {
           <MessageCircle className="w-4 h-4" /> WhatsApp
         </a>
         <button
+          disabled={isSubmitting}
           onClick={() => bookPlan("Free Trial")}
           className="flex-1 h-14 bg-primary text-white flex items-center justify-center gap-2 font-black uppercase tracking-widest text-xs"
         >
@@ -1185,6 +1198,7 @@ export default function Home() {
               className="flex flex-col sm:flex-row gap-4 pb-20 md:pb-0"
             >
               <Button
+                disabled={isSubmitting}
                 onClick={() => bookPlan("Free Trial")}
                 size="lg"
                 className="h-14 px-10 bg-primary hover:bg-primary/90 text-white rounded-none text-sm uppercase tracking-widest font-black group shadow-xl shadow-primary/30"
@@ -2021,6 +2035,7 @@ export default function Home() {
                   </div>
                 </div>
                 <Button
+                  disabled={isSubmitting}
                   onClick={() => bookPlan(plan.duration)}
                   className={`w-full rounded-none uppercase tracking-widest font-black h-12 transition-all ${plan.popular ? "bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20" : "bg-gray-900 hover:bg-gray-800 text-white"}`}
                 >
@@ -2133,6 +2148,7 @@ export default function Home() {
               Buy Membership
             </a>
             <button
+              disabled={isSubmitting}
               onClick={() => bookPlan("Free Trial")}
               className="inline-flex items-center justify-center gap-2 h-12 px-7 border-2 border-gray-200 hover:border-primary text-gray-700 hover:text-primary font-black uppercase tracking-widest text-xs transition-colors"
             >
@@ -2155,6 +2171,7 @@ export default function Home() {
               </p>
             </div>
             <button
+              disabled={isSubmitting}
               onClick={() => bookPlan("1 Year")}
               className="shrink-0 h-10 px-7 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs transition-colors"
             >
@@ -2746,7 +2763,7 @@ export default function Home() {
               Know Your <span className="text-primary">BMI</span>
             </h2>
           </div>
-          <BmiCalculator onBook={bookPlan} />
+          <BmiCalculator onBook={bookPlan} bookingDisabled={isSubmitting} />
         </div>
       </section>
 
@@ -2835,6 +2852,7 @@ export default function Home() {
                   ))}
                 </div>
                 <button
+                  disabled={isSubmitting}
                   onClick={() => bookPlan(g.plan)}
                   className="inline-flex items-center gap-2 text-primary font-black uppercase tracking-widest text-xs hover:gap-3 transition-all mt-auto"
                 >
@@ -2968,6 +2986,7 @@ export default function Home() {
                 Open Full Guide <ArrowRight className="w-4 h-4" />
               </a>
               <Button
+                disabled={isSubmitting}
                 onClick={() => bookPlan("Free Trial")}
                 className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-12 px-6 shadow-md shadow-primary/20"
               >
@@ -3161,6 +3180,7 @@ export default function Home() {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button
+                disabled={isSubmitting}
                 onClick={() => bookPlan("Free Trial")}
                 className="h-16 px-12 bg-gray-950 hover:bg-gray-900 text-white font-black uppercase tracking-widest text-sm transition-colors shadow-2xl"
               >
@@ -3391,6 +3411,7 @@ export default function Home() {
                             autoComplete="name"
                             className="rounded-none border-gray-200 focus-visible:ring-primary h-12 bg-white text-gray-900"
                             {...field}
+                            disabled={isSubmitting}
                           />
                         </FormControl>
                         <FormMessage />
@@ -3414,6 +3435,7 @@ export default function Home() {
                               placeholder="+91 98765 43210"
                               className="rounded-none border-gray-200 focus-visible:ring-primary h-12 bg-white text-gray-900"
                               {...field}
+                              disabled={isSubmitting}
                             />
                           </FormControl>
                           <FormMessage />
@@ -3435,6 +3457,7 @@ export default function Home() {
                               placeholder="you@example.com"
                               className="rounded-none border-gray-200 focus-visible:ring-primary h-12 bg-white text-gray-900"
                               {...field}
+                              disabled={isSubmitting}
                             />
                           </FormControl>
                           <FormMessage />
@@ -3451,6 +3474,7 @@ export default function Home() {
                           I'm Interested In
                         </FormLabel>
                         <Select
+                          disabled={isSubmitting}
                           onValueChange={field.onChange}
                           value={field.value}
                         >
@@ -3492,6 +3516,7 @@ export default function Home() {
                         </FormLabel>
                         <FormControl>
                           <Textarea
+                            disabled={isSubmitting}
                             placeholder="Goals, preferred batch timing, any health conditions..."
                             className="rounded-none border-gray-200 focus-visible:ring-primary min-h-[90px] resize-none bg-white text-gray-900"
                             name={field.name}
@@ -3508,9 +3533,9 @@ export default function Home() {
                   <Button
                     type="submit"
                     className="w-full h-14 bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-black text-sm shadow-lg shadow-primary/20"
-                    disabled={form.formState.isSubmitting}
+                    disabled={isSubmitting}
                   >
-                    {form.formState.isSubmitting
+                    {isSubmitting
                       ? "Sending..."
                       : "Submit — Get Callback Within 30 Mins"}
                   </Button>
