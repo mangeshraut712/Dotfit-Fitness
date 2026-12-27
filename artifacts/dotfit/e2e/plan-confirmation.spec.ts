@@ -160,4 +160,7 @@ test("a delayed contact result leaves the timed offer in front", async ({ page }
   await expect(result).toBeAttached();
   await expect(result).not.toBeFocused();
   await expect(close).toBeVisible();
+  await close.click();
+  await expect(result).toBeFocused();
+  await expect(result).toBeInViewport({ ratio: 1 });
 });
