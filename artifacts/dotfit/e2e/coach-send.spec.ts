@@ -74,3 +74,48 @@ for (const outcome of ["online", "offline"]) {
     },
   );
 }
+
+test("clearing a restored chat can be retried when browser storage is unavailable", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const errors: string[] = [];
+  const calls: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/api/openrouter/conversations/41") {
+      calls.push(route.request().method());
+      return route.request().method() === "GET"
+        ? route.fulfill({ json: { id: 41, messages: [{ role: "user", content: "Example question" }] } })
+        : route.fulfill({ status: 204 });
+    }
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.goto("/");
+  await page.evaluate(() => {
+    sessionStorage.setItem("dotfit_chat_conv_id", JSON.stringify({ id: 41, token: "synthetic" }));
+    const remove = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (key) {
+      if (key === "dotfit_chat_conv_id") {
+        Storage.prototype.removeItem = remove;
+        throw new DOMException("Storage disabled", "SecurityError");
+      }
+      return remove.call(this, key);
+    };
+  });
+  await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+  const coach = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+  const clear = coach.getByRole("button", { name: "Clear conversation" });
+  await expect(coach.getByText("Example question")).toBeVisible();
+  await clear.click();
+  await expect(coach.getByText("Example question")).toHaveCount(0);
+  await expect(coach.getByRole("alert")).toContainText("Clear again");
+  const input = coach.getByLabel("Message the AI coach");
+  await input.fill("When is the gym open?");
+  await input.press("Enter");
+  await expect(coach.getByText(/your gym-side fitness assistant/)).toBeVisible();
+  expect(calls).toEqual(["GET"]);
+  await clear.click();
+  await expect.poll(() => calls).toEqual(["GET", "DELETE"]);
+  await expect(coach.getByRole("alert")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

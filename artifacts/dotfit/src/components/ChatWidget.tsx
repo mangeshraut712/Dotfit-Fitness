@@ -159,6 +159,7 @@ export default function ChatWidget() {
   const convToken = conversation?.token ?? null;
   const [initialized, setInitialized] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [clearBlocked, setClearBlocked] = useState(false);
   const [clearNotice, setClearNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -389,7 +390,7 @@ export default function ChatWidget() {
   async function sendMessage() {
     const text = input.trim();
     if (!text || streaming) return;
-    if (localOnly) {
+    if (localOnly || clearBlocked) {
       setInput("");
       showOfflineReply(text, true);
       return;
@@ -528,18 +529,25 @@ export default function ChatWidget() {
     }
     const activeConvId = convId;
     const activeToken = convToken;
-    let storedSession: StoredChat | null = null;
-    if (typeof sessionStorage !== "undefined") {
-      storedSession = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
+    let storedSession: StoredChat | null;
     clearEpochRef.current += 1;
     abortRef.current?.abort();
-    setConversation(null);
     setMessages([]);
     setInput("");
     setStreaming(false);
     setInitialized(true);
+    try {
+      storedSession = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Hide the transcript now, but keep the active reference for a retry.
+      // New messages must not go to the conversation the user tried to clear.
+      setClearBlocked(true);
+      setOfflineMode(true);
+      return;
+    }
+    setClearBlocked(false);
+    setConversation(null);
     setClearNotice(null);
     if (activeConvId && activeToken) {
       pendingQueue.enqueue(activeConvId, activeToken);
@@ -791,9 +799,11 @@ export default function ChatWidget() {
                   )}
                 </motion.button>
               </div>
-              {clearNotice && (
+              {(clearBlocked || clearNotice) && (
                 <p role="alert" className="mt-1.5 text-center text-[10px] text-amber-300">
-                  {clearNotice}
+                  {clearBlocked
+                    ? "Messages hidden. Browser storage is unavailable and the saved conversation may return. Try Clear again."
+                    : clearNotice}
                 </p>
               )}
               <p className="text-gray-200 text-[10px] mt-1.5 text-center">
