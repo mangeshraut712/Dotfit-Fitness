@@ -38,6 +38,12 @@ test("short screens can reach the entire menu and resizing closes it", async ({ 
   await open.click();
   const dialog = page.getByRole("dialog", { name: "Mobile navigation menu" });
   await dialog.getByRole("link", { name: "LinkedIn" }).click({ trial: true, timeout: 4000 });
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
+  const first = dialog.getByRole("button", { name: "Go to top — Dotfit Fitness" });
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport();
   await dialog.getByRole("button", { name: "Go to About section" }).click({ trial: true, timeout: 4000 });
 
   await page.setViewportSize({ width: 1280, height: 800 });

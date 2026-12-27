@@ -690,7 +690,7 @@ export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [formDone, setFormDone] = useState(false);
@@ -923,13 +923,15 @@ export default function Home() {
             </Button>
           </div>
           <button
-            ref={mobileMenuToggleRef}
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
             className={`md:hidden ${isScrolled ? "text-gray-900" : "text-white"}`}
-            onClick={() => {
+            onClick={(event) => {
+              // WebKit may leave a tapped button unfocused. Give the dialog a return target.
+              event.currentTarget.focus({ preventScroll: true });
               mobileMenuRef.current?.showModal();
+              mobileMenuFirstItemRef.current?.focus();
               setMobileMenuOpen(true);
             }}
           >
@@ -950,6 +952,7 @@ export default function Home() {
           <div className="flex min-h-full flex-col items-center justify-center gap-6 px-4 pb-6">
             <button
               type="button"
+              ref={mobileMenuFirstItemRef}
               onClick={() => scrollTo("hero")}
               aria-label="Go to top — Dotfit Fitness"
               className="flex items-center gap-3 mb-2"
@@ -1034,10 +1037,7 @@ export default function Home() {
           type="button"
           aria-label="Close menu"
           className="absolute top-0 right-0 flex h-14 w-14 items-center justify-center bg-white"
-          onClick={() => {
-            mobileMenuRef.current?.close();
-            mobileMenuToggleRef.current?.focus({ preventScroll: true });
-          }}
+          onClick={() => mobileMenuRef.current?.close()}
         >
           <X size={26} aria-hidden="true" />
         </button>
