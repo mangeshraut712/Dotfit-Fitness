@@ -47,7 +47,7 @@ Framed captures of the live site (current UI).
 ## Why this project stands out
 
 - Premium landing page with strong conversion-focused design
-- Trial and membership requests are saved in PostgreSQL. While a request is sending, the form fields and plan buttons are disabled to keep the selected plan consistent with the request. Before submission, the contact form’s WhatsApp link asks about the selected plan. After a successful submission, it follows up on the saved request. Neither link includes contact details. If you stay with the form, focus moves to the result heading after any timed offer closes. An open navigation menu, an open coach panel or focus elsewhere cancels that move. Returning to the form puts focus on Full Name.
+- Trial and membership requests are saved in PostgreSQL. While a request is sending, the form fields and plan buttons are disabled to keep the selected plan consistent with the request. Before submission, the contact form’s WhatsApp link asks about the selected plan. After a successful submission, it follows up on the saved request. Neither link includes contact details. If you stay with the form, focus moves to the result heading after any timed offer closes. Returning to the form puts focus on Full Name. Both moves respect an open navigation menu or coach panel, a change of focus, or scrolling away from the contact section.
 - AI Health & Fitness Coach with streaming + offline fallback
 - Lead management dashboard for gym staff (CSV exports use the browser-local date in the filename)
 - Polished SEO, metadata, and brand presentation

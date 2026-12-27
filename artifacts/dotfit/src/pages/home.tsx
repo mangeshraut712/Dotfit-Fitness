@@ -790,16 +790,18 @@ export default function Home() {
   const nextFocus = useRef<"result" | "name" | null>(null);
 
   function canFocusContact() {
+    // The panel stays mounted during its exit animation. The toggle reflects
+    // whether the visitor is still using the coach, even with focus on body.
+    if (document.querySelector('[aria-controls="dotfit-coach-panel"][aria-expanded="true"]')) {
+      return false;
+    }
     const active = document.activeElement;
-    // A click on the coach header leaves focus on the document body.
-    if (document.getElementById("dotfit-coach-panel")) return false;
-    return active === document.body || contactForm.current?.contains(active)
-      || Boolean(active?.closest('[aria-labelledby="offer-title"]'));
+    return active === document.body || Boolean(active?.closest('[aria-labelledby="offer-title"]'));
   }
 
   function prepareResult() {
     const element = contactForm.current;
-    if (!element || !canFocusContact()) return;
+    if (!element || !(element.contains(document.activeElement) || canFocusContact())) return;
     const rect = element.getBoundingClientRect();
     if (rect.top < window.innerHeight && rect.bottom > 0) nextFocus.current = "result";
   }
@@ -816,17 +818,16 @@ export default function Home() {
     // focus elsewhere is an intentional departure from the form.
     if (showPopup && !mobileMenuOpen) return;
     nextFocus.current = null;
-    if (mobileMenuOpen) return;
-    if (target === "result" && resultHeading.current && canFocusContact()) {
-      resultHeading.current.focus({ preventScroll: true });
-      resultHeading.current.scrollIntoView({ block: "center", behavior: "instant" });
-    } else if (target === "name") {
-      const name = contactForm.current?.elements.namedItem("name");
-      if (name instanceof HTMLInputElement) {
-        name.focus({ preventScroll: true });
-        name.scrollIntoView({ block: "center", behavior: "instant" });
-      }
-    }
+    if (!target || mobileMenuOpen || !canFocusContact()) return;
+    const field = target === "result"
+      ? resultHeading.current
+      : contactForm.current?.elements.namedItem("name");
+    if (!(field instanceof HTMLElement)) return;
+    // The visitor may have scrolled away while the offer was open.
+    const section = field.closest("#contact")?.getBoundingClientRect();
+    if (!section || section.bottom <= 0 || section.top >= window.innerHeight) return;
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "center", behavior: "instant" });
   }, [formDone, handoffUrl, showPopup, mobileMenuOpen]);
 
   async function onSubmit(values: {

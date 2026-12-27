@@ -130,37 +130,48 @@ for (const status of [201, 503]) {
   });
 }
 
-test("a delayed contact result leaves the timed offer in front", async ({ page }) => {
-  await page.clock.install();
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/api/contacts", async (route) => {
-    await pending;
-    await route.fulfill({ status: 201, json: { success: true } });
-  });
-  await page.goto("/");
-  const contact = page.locator("#contact");
-  await contact.getByLabel("Full Name").fill("Test Member");
-  await contact.getByLabel("Phone / WhatsApp").fill("9000000000");
-  await contact.getByLabel("Email").fill("member@example.com");
-  await contact.getByRole("combobox").click();
-  await page.getByRole("option", { name: "3 Months" }).click();
-  const request = page.waitForRequest("**/api/contacts");
-  await contact.getByRole("button", { name: /submit/i }).click();
-  const close = page.getByRole("button", { name: "Close special offer" });
-  try {
-    await request;
-    await page.clock.fastForward(21_000);
-    await expect(close).toBeVisible();
-  } finally {
-    release();
-  }
+for (const movedAway of [false, true]) {
+  const action = movedAway ? "respects a later scroll" : "restores focus";
+  test(`a delayed contact result ${action} after the timed offer`, async ({ page }) => {
+    // Use the real timer so the offer's exit animation finishes before hit testing.
+    test.setTimeout(60_000);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/contacts", async (route) => {
+      await pending;
+      await route.fulfill({ status: 201, json: { success: true } });
+    });
+    await page.goto("/");
+    const contact = page.locator("#contact");
+    await contact.getByLabel("Full Name").fill("Test Member");
+    await contact.getByLabel("Phone / WhatsApp").fill("9000000000");
+    await contact.getByLabel("Email").fill("member@example.com");
+    await contact.getByRole("combobox").click();
+    await page.getByRole("option", { name: "3 Months" }).click();
+    const request = page.waitForRequest("**/api/contacts");
+    await contact.getByRole("button", { name: /submit/i }).click();
+    const close = page.getByRole("button", { name: "Close special offer" });
+    try {
+      await request;
+      await expect(close).toBeVisible({ timeout: 25_000 });
+    } finally {
+      release();
+    }
 
-  const result = contact.locator("h3").filter({ hasText: /You're In/i });
-  await expect(result).toBeAttached();
-  await expect(result).not.toBeFocused();
-  await expect(close).toBeVisible();
-  await close.click();
-  await expect(result).toBeFocused();
-  await expect(result).toBeInViewport({ ratio: 1 });
-});
+    const result = contact.locator("h3").filter({ hasText: /You're In/i });
+    await expect(result).toBeAttached();
+    await expect(result).not.toBeFocused();
+    await expect(close).toBeVisible();
+    if (movedAway) await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await close.click();
+    await expect(close).toBeHidden();
+    if (movedAway) {
+      await expect(result).not.toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    } else {
+      await expect(result).toBeFocused();
+      await expect(result).toBeInViewport({ ratio: 1 });
+      await result.click({ trial: true });
+    }
+  });
+}
