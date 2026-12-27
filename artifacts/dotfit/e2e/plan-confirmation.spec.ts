@@ -108,6 +108,9 @@ for (const status of [201, 503]) {
       release();
     }
 
+    const result = contact.getByRole("heading", { name: status === 201 ? /You're In/i : /Send this on WhatsApp/i });
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport({ ratio: 1 });
     if (status === 201) {
       await expect(contact).toContainText("Request received for 3 Months");
       await contact.getByRole("button", { name: /another/i }).click();
@@ -119,6 +122,7 @@ for (const status of [201, 503]) {
       await expect(name).toHaveValue("Test Member");
       await expect(plan).toContainText("3 Months");
     }
+    await expect(name).toBeFocused();
     for (const field of fields) await expect(field).toBeEnabled();
     await annual.click();
     await expect(plan).toContainText("1 Year");

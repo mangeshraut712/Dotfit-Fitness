@@ -785,6 +785,39 @@ export default function Home() {
   const { isSubmitting } = form.formState;
   const selectedPlan = useWatch({ control: form.control, name: "plan" });
 
+  const contactForm = useRef<HTMLFormElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const nextFocus = useRef<"result" | "name" | null>(null);
+
+  function prepareResult() {
+    const element = contactForm.current;
+    const active = document.activeElement;
+    if (!element || (active !== document.body && !element.contains(active))) return;
+    const rect = element.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) nextFocus.current = "result";
+  }
+
+  function returnToForm() {
+    nextFocus.current = "name";
+    setFormDone(false);
+    setHandoffUrl(null);
+  }
+
+  useEffect(() => {
+    const target = nextFocus.current;
+    nextFocus.current = null;
+    if (target === "result" && resultHeading.current) {
+      resultHeading.current.focus({ preventScroll: true });
+      resultHeading.current.scrollIntoView({ block: "center", behavior: "instant" });
+    } else if (target === "name") {
+      const name = contactForm.current?.elements.namedItem("name");
+      if (name instanceof HTMLInputElement) {
+        name.focus({ preventScroll: true });
+        name.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    }
+  }, [formDone, handoffUrl]);
+
   async function onSubmit(values: {
     name: string;
     phone: string;
@@ -800,6 +833,7 @@ export default function Home() {
       });
       if (res.ok) {
         setHandoffUrl(null);
+        prepareResult();
         setSubmittedName(values.name.split(" ")[0]);
         setSubmittedPlan(values.plan);
         setFormDone(true);
@@ -808,12 +842,14 @@ export default function Home() {
       }
       const message = contactApiErrorMessage(await res.json().catch(() => null));
       if (!message) {
+        prepareResult();
         setHandoffUrl(whatsappHandoffUrl(values));
         return;
       }
       throw new Error(message);
     } catch (err) {
       if (err instanceof TypeError) {
+        prepareResult();
         setHandoffUrl(whatsappHandoffUrl(values));
         return;
       }
@@ -3344,7 +3380,7 @@ export default function Home() {
                 <div className="w-14 h-14 bg-primary flex items-center justify-center mb-5">
                   <Check className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-1">
+                <h3 ref={resultHeading} tabIndex={-1} className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-1">
                   You're In{submittedName ? `, ${submittedName}` : ""}!
                 </h3>
                 <p className="text-gray-500 text-sm font-medium mb-1">
@@ -3390,7 +3426,7 @@ export default function Home() {
                   </a>
                 </div>
                 <button
-                  onClick={() => setFormDone(false)}
+                  onClick={returnToForm}
                   className="mt-4 text-xs text-gray-600 hover:text-gray-900 font-medium underline underline-offset-2 w-full text-center"
                 >
                   Submit another request
@@ -3398,7 +3434,7 @@ export default function Home() {
               </motion.div>
             ) : handoffUrl ? (
               <div className="bg-[#f8fbf3] border-2 border-primary/20 p-8" role="status">
-                <h3 className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-2">
+                <h3 ref={resultHeading} tabIndex={-1} className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-2">
                   Send this on WhatsApp
                 </h3>
                 <p className="text-gray-600 text-sm font-medium mb-6">
@@ -3414,7 +3450,7 @@ export default function Home() {
                 </a>
                 <button
                   type="button"
-                  onClick={() => setHandoffUrl(null)}
+                  onClick={returnToForm}
                   className="mt-4 text-xs text-gray-600 hover:text-gray-900 font-medium underline underline-offset-2 w-full text-center"
                 >
                   Back to the form
@@ -3423,6 +3459,7 @@ export default function Home() {
             ) : (
               <Form {...form}>
                 <form
+                  ref={contactForm}
                   noValidate
                   onSubmit={form.handleSubmit(onSubmit)}
                   className="space-y-5"
