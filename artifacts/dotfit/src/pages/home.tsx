@@ -111,7 +111,6 @@ function useCountUp(target: number, duration = 1800) {
 /* ─── FAQ accordion ─────────────────────────────────────────────────────── */
 function FaqItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
   return (
     <div className="border border-gray-200 overflow-hidden bg-white">
       <button
@@ -127,19 +126,20 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         />
       </button>
       <div
-        ref={ref}
         id={`faq-answer-${question.slice(0, 20).replace(/\s/g, "-")}`}
         role="region"
         aria-label={question}
         aria-hidden={!open}
         style={{
-          maxHeight: open ? `${ref.current?.scrollHeight ?? 400}px` : "0px",
-          transition: "max-height 0.35s ease",
-          overflow: "hidden",
+          display: "grid",
+          gridTemplateRows: open ? "1fr" : "0fr",
+          transition: "grid-template-rows 0.35s ease",
         }}
       >
-        <div className="px-6 pb-5 text-gray-600 font-medium text-sm leading-relaxed border-t border-gray-100 pt-4">
-          {answer}
+        <div className="overflow-hidden">
+          <div className="px-6 pb-5 text-gray-600 font-medium text-sm leading-relaxed border-t border-gray-100 pt-4">
+            {answer}
+          </div>
         </div>
       </div>
     </div>
