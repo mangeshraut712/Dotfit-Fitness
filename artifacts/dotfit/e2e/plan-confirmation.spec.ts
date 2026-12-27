@@ -76,6 +76,7 @@ test("the contact WhatsApp link follows the current offer before submission", as
 
 for (const status of [201, 503]) {
   test(`contact details and plan stay fixed until the response (${status})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 720 });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
     const submissions: string[] = [];
@@ -104,10 +105,16 @@ for (const status of [201, 503]) {
       await expect.poll(() => submissions).toEqual(["3 Months"]);
       for (const field of fields) await expect(field).toBeDisabled();
       await expect(plan).toContainText("3 Months");
+      // Reading the bottom of the form can put the shorter result above the fold.
+      await contact.getByRole("button", { name: /Sending/i }).evaluate((button) =>
+        button.scrollIntoView({ block: "start", behavior: "instant" }));
     } finally {
       release();
     }
 
+    const result = contact.getByRole("heading", { name: status === 201 ? /You're In/i : /Send this on WhatsApp/i });
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport({ ratio: 1 });
     if (status === 201) {
       await expect(contact).toContainText("Request received for 3 Months");
       await contact.getByRole("button", { name: /another/i }).click();
@@ -119,9 +126,56 @@ for (const status of [201, 503]) {
       await expect(name).toHaveValue("Test Member");
       await expect(plan).toContainText("3 Months");
     }
+    await expect(name).toBeFocused();
     for (const field of fields) await expect(field).toBeEnabled();
     await annual.click();
     await expect(plan).toContainText("1 Year");
     expect(submissions).toEqual(["3 Months"]);
+  });
+}
+
+for (const movedAway of [false, true]) {
+  const action = movedAway ? "respects a later scroll" : "restores focus";
+  test(`a delayed contact result ${action} after the timed offer`, async ({ page }) => {
+    // Use the real timer so the offer's exit animation finishes before hit testing.
+    test.setTimeout(60_000);
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/api/contacts", async (route) => {
+      await pending;
+      await route.fulfill({ status: 201, json: { success: true } });
+    });
+    await page.goto("/");
+    const contact = page.locator("#contact");
+    await contact.getByLabel("Full Name").fill("Test Member");
+    await contact.getByLabel("Phone / WhatsApp").fill("9000000000");
+    await contact.getByLabel("Email").fill("member@example.com");
+    await contact.getByRole("combobox").click();
+    await page.getByRole("option", { name: "3 Months" }).click();
+    const request = page.waitForRequest("**/api/contacts");
+    await contact.getByRole("button", { name: /submit/i }).click();
+    const close = page.getByRole("button", { name: "Close special offer" });
+    try {
+      await request;
+      await expect(close).toBeVisible({ timeout: 25_000 });
+    } finally {
+      release();
+    }
+
+    const result = contact.locator("h3").filter({ hasText: /You're In/i });
+    await expect(result).toBeAttached();
+    await expect(result).not.toBeFocused();
+    await expect(close).toBeVisible();
+    if (movedAway) await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await close.click();
+    await expect(close).toBeHidden();
+    if (movedAway) {
+      await expect(result).not.toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    } else {
+      await expect(result).toBeFocused();
+      await expect(result).toBeInViewport({ ratio: 1 });
+      await result.click({ trial: true });
+    }
   });
 }

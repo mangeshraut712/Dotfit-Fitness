@@ -786,6 +786,56 @@ export default function Home() {
   const planPointer = useRef<{ x: number; y: number } | null>(null);
   const selectedPlan = useWatch({ control: form.control, name: "plan" });
 
+  const contactForm = useRef<HTMLFormElement>(null);
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+  const nextFocus = useRef<{ target: "result" | "name"; scrollY: number } | null>(null);
+
+  function canFocusContact() {
+    // The panel stays mounted during its exit animation. The toggle reflects
+    // whether the visitor is still using the coach, even with focus on body.
+    if (document.querySelector('[aria-controls="dotfit-coach-panel"][aria-expanded="true"]')) {
+      return false;
+    }
+    const active = document.activeElement;
+    return active === document.body || Boolean(active?.closest('[aria-labelledby="offer-title"]'));
+  }
+
+  function prepareResult() {
+    const element = contactForm.current;
+    if (!element || !(element.contains(document.activeElement) || canFocusContact())) return;
+    const rect = element.getBoundingClientRect();
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      nextFocus.current = { target: "result", scrollY: window.scrollY };
+    }
+  }
+
+  function returnToForm() {
+    nextFocus.current = { target: "name", scrollY: window.scrollY };
+    setFormDone(false);
+    setHandoffUrl(null);
+  }
+
+  useEffect(() => {
+    const pending = nextFocus.current;
+    // Wait for the automatic offer to close. Opening navigation or moving
+    // focus elsewhere is an intentional departure from the form.
+    if (showPopup && !mobileMenuOpen) return;
+    nextFocus.current = null;
+    if (!pending || mobileMenuOpen || !canFocusContact()) return;
+    const field = pending.target === "result"
+      ? resultHeading.current
+      : contactForm.current?.elements.namedItem("name");
+    if (!(field instanceof HTMLElement)) return;
+    // A shorter result can move above the viewport without the visitor
+    // scrolling. Only recheck the section if the scroll position changed.
+    if (window.scrollY !== pending.scrollY) {
+      const section = field.closest("#contact")?.getBoundingClientRect();
+      if (!section || section.bottom <= 0 || section.top >= window.innerHeight) return;
+    }
+    field.focus({ preventScroll: true });
+    field.scrollIntoView({ block: "center", behavior: "instant" });
+  }, [formDone, handoffUrl, showPopup, mobileMenuOpen]);
+
   async function onSubmit(values: {
     name: string;
     phone: string;
@@ -801,6 +851,7 @@ export default function Home() {
       });
       if (res.ok) {
         setHandoffUrl(null);
+        prepareResult();
         setSubmittedName(values.name.split(" ")[0]);
         setSubmittedPlan(values.plan);
         setFormDone(true);
@@ -809,12 +860,14 @@ export default function Home() {
       }
       const message = contactApiErrorMessage(await res.json().catch(() => null));
       if (!message) {
+        prepareResult();
         setHandoffUrl(whatsappHandoffUrl(values));
         return;
       }
       throw new Error(message);
     } catch (err) {
       if (err instanceof TypeError) {
+        prepareResult();
         setHandoffUrl(whatsappHandoffUrl(values));
         return;
       }
@@ -3345,7 +3398,7 @@ export default function Home() {
                 <div className="w-14 h-14 bg-primary flex items-center justify-center mb-5">
                   <Check className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-1">
+                <h3 ref={resultHeading} tabIndex={-1} className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-1">
                   You're In{submittedName ? `, ${submittedName}` : ""}!
                 </h3>
                 <p className="text-gray-500 text-sm font-medium mb-1">
@@ -3391,7 +3444,7 @@ export default function Home() {
                   </a>
                 </div>
                 <button
-                  onClick={() => setFormDone(false)}
+                  onClick={returnToForm}
                   className="mt-4 text-xs text-gray-600 hover:text-gray-900 font-medium underline underline-offset-2 w-full text-center"
                 >
                   Submit another request
@@ -3399,7 +3452,7 @@ export default function Home() {
               </motion.div>
             ) : handoffUrl ? (
               <div className="bg-[#f8fbf3] border-2 border-primary/20 p-8" role="status">
-                <h3 className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-2">
+                <h3 ref={resultHeading} tabIndex={-1} className="text-2xl font-display font-black uppercase tracking-tight text-gray-900 mb-2">
                   Send this on WhatsApp
                 </h3>
                 <p className="text-gray-600 text-sm font-medium mb-6">
@@ -3415,7 +3468,7 @@ export default function Home() {
                 </a>
                 <button
                   type="button"
-                  onClick={() => setHandoffUrl(null)}
+                  onClick={returnToForm}
                   className="mt-4 text-xs text-gray-600 hover:text-gray-900 font-medium underline underline-offset-2 w-full text-center"
                 >
                   Back to the form
@@ -3424,6 +3477,7 @@ export default function Home() {
             ) : (
               <Form {...form}>
                 <form
+                  ref={contactForm}
                   noValidate
                   onSubmit={form.handleSubmit(onSubmit)}
                   className="space-y-5"
