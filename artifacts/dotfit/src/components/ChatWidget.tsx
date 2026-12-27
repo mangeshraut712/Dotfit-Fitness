@@ -623,10 +623,10 @@ export default function ChatWidget() {
             id="dotfit-coach-panel"
             role="dialog"
             aria-label="Dotfit AI Coach"
-            className="fixed z-50 flex flex-col inset-x-3 bottom-24 h-[min(70dvh,540px)] md:inset-x-auto md:right-5 md:bottom-36 md:w-[370px] md:h-[540px] bg-gray-950 rounded-2xl shadow-[0_8px_48px_rgba(0,0,0,0.6)] border border-white/10 overflow-hidden"
+            className="fixed z-[65] flex flex-col inset-x-3 bottom-36 h-[min(70dvh,540px)] max-h-[calc(100dvh-10rem)] md:inset-x-auto md:right-5 md:w-[370px] md:h-[540px] bg-gray-950 rounded-2xl shadow-[0_8px_48px_rgba(0,0,0,0.6)] border border-white/10 overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center gap-3 px-4 py-3 bg-gray-900 border-b border-white/10 shrink-0">
+            <header className="flex items-center gap-3 px-4 py-3 bg-gray-900 border-b border-white/10 shrink-0">
               <div className="w-9 h-9 rounded-full bg-primary/20 border border-primary/40 flex items-center justify-center shrink-0">
                 <Bot className="w-5 h-5 text-primary" />
               </div>
@@ -652,7 +652,7 @@ export default function ChatWidget() {
               >
                 <Trash2 className="w-4 h-4" />
               </button>
-            </div>
+            </header>
 
             {/* Messages */}
             <div
@@ -663,7 +663,7 @@ export default function ChatWidget() {
                 <motion.div
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="flex flex-col items-center justify-center h-full text-center gap-3"
+                  className="flex flex-col items-center justify-center min-h-full text-center gap-3"
                 >
                   <div className="w-16 h-16 rounded-full bg-primary/10 border border-primary/30 flex items-center justify-center">
                     <Bot className="w-8 h-8 text-primary" />
@@ -747,7 +747,7 @@ export default function ChatWidget() {
 
             {/* Scroll to bottom button */}
             <AnimatePresence>
-              {showScrollBtn && (
+              {messages.length > 0 && showScrollBtn && (
                 <motion.button
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -763,7 +763,7 @@ export default function ChatWidget() {
             </AnimatePresence>
 
             {/* Input */}
-            <div className="px-3 py-3 border-t border-white/10 bg-gray-900 shrink-0">
+            <footer className="px-3 py-3 border-t border-white/10 bg-gray-900 shrink-0">
               <div className="flex items-end gap-2">
                 <label htmlFor="coach-input" className="sr-only">
                   Message the AI coach
@@ -812,7 +812,7 @@ export default function ChatWidget() {
                   ? "Offline coach mode · Local knowledge only · Not a substitute for medical advice"
                   : "Powered by Dotfit AI · Not a substitute for medical advice"}
               </p>
-            </div>
+            </footer>
           </motion.div>
         )}
       </AnimatePresence>
