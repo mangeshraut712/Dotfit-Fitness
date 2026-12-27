@@ -159,26 +159,29 @@ export default function ChatWidget() {
   const convToken = conversation?.token ?? null;
   const [initialized, setInitialized] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
-  const [offlineMode, setOfflineMode] = useState(false);
+  const [clearBlocked, setClearBlocked] = useState(false);
   const [clearNotice, setClearNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const clearEpochRef = useRef(0);
-  const pendingQueueRef = useRef<PendingDeletionQueue>(
-    new PendingDeletionQueue(
-      typeof sessionStorage !== "undefined"
-        ? parsePendingDeletions(sessionStorage.getItem(PENDING_DELETIONS_KEY))
-        : [],
-    ),
-  );
+  // Parent updates such as closing the menu must not re-read browser storage.
+  const [{ pendingQueue, localOnly }, setStorage] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(PENDING_DELETIONS_KEY);
+      return { pendingQueue: new PendingDeletionQueue(parsePendingDeletions(saved)), localOnly: false };
+    } catch {
+      // A failed read is not an empty queue. Leave any saved data untouched.
+      return { pendingQueue: new PendingDeletionQueue([]), localOnly: true };
+    }
+  });
+  const [offlineMode, setOfflineMode] = useState(localOnly);
   const flushPromiseRef = useRef<Promise<FlushResult> | null>(null);
 
   const persistPendingQueue = useCallback(() => {
-    if (typeof sessionStorage === "undefined") return;
     try {
-      const items = pendingQueueRef.current.toArray();
+      const items = pendingQueue.toArray();
       if (items.length === 0) {
         sessionStorage.removeItem(PENDING_DELETIONS_KEY);
       } else {
@@ -190,11 +193,11 @@ export default function ChatWidget() {
     } catch {
       // Ignore storage errors in restricted contexts
     }
-  }, []);
+  }, [pendingQueue]);
 
   const flushQueue = useCallback((): Promise<FlushResult> => {
     const run = async () => {
-      const result = await pendingQueueRef.current.flush(deleteConversation);
+      const result = await pendingQueue.flush(deleteConversation);
       persistPendingQueue();
       return result;
     };
@@ -209,7 +212,7 @@ export default function ChatWidget() {
     });
     flushPromiseRef.current = p;
     return p;
-  }, [persistPendingQueue]);
+  }, [pendingQueue, persistPendingQueue]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -247,19 +250,29 @@ export default function ChatWidget() {
   }, [open]);
 
   useEffect(() => {
-    if (!open || initialized) return;
+    if (!open || initialized || localOnly) return;
     setInitialized(true);
 
-    if (pendingQueueRef.current.size > 0) {
+    // Storage can become unavailable between page load and the first
+    // open. Check before starting any remote work or flushing the queue.
+    let stored: StoredChat | null;
+    try {
+      stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+      if (!stored) sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      setStorage({ pendingQueue, localOnly: true });
+      setOfflineMode(true);
+      return;
+    }
+
+    if (pendingQueue.size > 0) {
       void flushQueue().then((res) => {
         if (!res.allSucceeded) reportClearFailure();
       });
     }
 
-    const stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
     const clearEpoch = clearEpochRef.current;
     if (!stored) {
-      sessionStorage.removeItem(STORAGE_KEY);
       void startNewConversation();
       return;
     }
@@ -302,7 +315,7 @@ export default function ChatWidget() {
         setOfflineMode(true);
         return undefined;
       });
-  }, [open, initialized, flushQueue]);
+  }, [open, initialized, flushQueue, pendingQueue, localOnly]);
 
   function rememberChat(id: number, token: string) {
     sessionStorage.setItem(STORAGE_KEY, serializeStoredChat({ id, token }));
@@ -316,7 +329,7 @@ export default function ChatWidget() {
   }
 
   async function discardConversation(id: number, token: string) {
-    pendingQueueRef.current.enqueue(id, token);
+    pendingQueue.enqueue(id, token);
     persistPendingQueue();
     const res = await flushQueue();
     if (!res.allSucceeded) {
@@ -377,6 +390,11 @@ export default function ChatWidget() {
   async function sendMessage() {
     const text = input.trim();
     if (!text || streaming) return;
+    if (localOnly || clearBlocked) {
+      setInput("");
+      showOfflineReply(text, true);
+      return;
+    }
 
     // A first send may need a conversation before the stream can start.
     setStreaming(true);
@@ -504,26 +522,39 @@ export default function ChatWidget() {
   }
 
   function clearChat() {
+    if (localOnly) {
+      setMessages([]);
+      setInput("");
+      return;
+    }
     const activeConvId = convId;
     const activeToken = convToken;
-    let storedSession: StoredChat | null = null;
-    if (typeof sessionStorage !== "undefined") {
-      storedSession = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
+    let storedSession: StoredChat | null;
     clearEpochRef.current += 1;
     abortRef.current?.abort();
-    setConversation(null);
     setMessages([]);
     setInput("");
     setStreaming(false);
     setInitialized(true);
+    try {
+      storedSession = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Hide the transcript now, but keep the active reference for a retry.
+      // New messages must not go to the conversation the user tried to clear.
+      setClearBlocked(true);
+      setOfflineMode(true);
+      return;
+    }
+    if (clearBlocked) setOfflineMode(false);
+    setClearBlocked(false);
+    setConversation(null);
     setClearNotice(null);
     if (activeConvId && activeToken) {
-      pendingQueueRef.current.enqueue(activeConvId, activeToken);
+      pendingQueue.enqueue(activeConvId, activeToken);
     }
     if (storedSession) {
-      pendingQueueRef.current.enqueue(storedSession.id, storedSession.token);
+      pendingQueue.enqueue(storedSession.id, storedSession.token);
     }
     persistPendingQueue();
     void flushQueue().then((res) => {
@@ -769,9 +800,11 @@ export default function ChatWidget() {
                   )}
                 </motion.button>
               </div>
-              {clearNotice && (
+              {(clearBlocked || clearNotice) && (
                 <p role="alert" className="mt-1.5 text-center text-[10px] text-amber-300">
-                  {clearNotice}
+                  {clearBlocked
+                    ? "Messages hidden. Browser storage is unavailable and the saved conversation may return. Try Clear again."
+                    : clearNotice}
                 </p>
               )}
               <p className="text-gray-200 text-[10px] mt-1.5 text-center">

@@ -697,25 +697,43 @@ export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
+  const headerLogoRef = useRef<HTMLButtonElement>(null);
   const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [formDone, setFormDone] = useState(false);
   const [handoffUrl, setHandoffUrl] = useState<string | null>(null);
   const [submittedName, setSubmittedName] = useState("");
   const [submittedPlan, setSubmittedPlan] = useState("");
+  const offerRemainingMs = useRef(20_000);
+  const offerShown = useRef(false);
   const [showPopup, setShowPopup] = useState(false);
   const dailyLabel = useDailyLabel();
   const gymStatus = useGymStatus();
 
   useEffect(() => {
-    if (sessionStorage.getItem("df_popup")) return;
+    if (mobileMenuOpen || offerShown.current) return;
+    try {
+      if (sessionStorage.getItem("df_popup")) return;
+    } catch {
+      // Skip the optional offer when we cannot check whether it was shown.
+      return;
+    }
+    const started = performance.now();
     const t = setTimeout(() => {
+      offerShown.current = true;
       setShowPopup(true);
-      sessionStorage.setItem("df_popup", "1");
-    }, 20000);
-    return () => clearTimeout(t);
-  }, []);
+      try {
+        sessionStorage.setItem("df_popup", "1");
+      } catch {
+        // The in-memory flag still prevents repeats when storage is full.
+      }
+    }, offerRemainingMs.current);
+    return () => {
+      clearTimeout(t);
+      offerRemainingMs.current = Math.max(0, offerRemainingMs.current - (performance.now() - started));
+    };
+  }, [mobileMenuOpen]);
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 600], [0, 160]);
 
@@ -738,15 +756,17 @@ export default function Home() {
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
-    mobileMenuFirstItemRef.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setMobileMenuOpen(false);
-        mobileMenuToggleRef.current?.focus({ preventScroll: true });
-      }
+    const menu = mobileMenuRef.current;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = () => {
+      if (!desktop.matches || !menu?.open) return;
+      menu.close();
+      // The mobile trigger is hidden at this breakpoint.
+      headerLogoRef.current?.focus({ preventScroll: true });
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    desktop.addEventListener("change", closeOnDesktop);
+    closeOnDesktop();
+    return () => desktop.removeEventListener("change", closeOnDesktop);
   }, [mobileMenuOpen]);
 
   type ContactFormValues = {
@@ -809,7 +829,7 @@ export default function Home() {
   }
 
   const scrollTo = (id: string) => {
-    setMobileMenuOpen(false);
+    mobileMenuRef.current?.close();
     const target = document.getElementById(id);
     if (mobileMenuOpen && target) {
       target.querySelector<HTMLElement>("h1, h2, h3")?.focus({ preventScroll: true });
@@ -885,6 +905,7 @@ export default function Home() {
       >
         <div className="container mx-auto px-4 md:px-6 flex items-center gap-4 md:gap-8">
           <button
+            ref={headerLogoRef}
             type="button"
             className="cursor-pointer bg-transparent border-0 p-0 flex items-center shrink-0"
             onClick={() => scrollTo("hero")}
@@ -935,38 +956,39 @@ export default function Home() {
             </Button>
           </div>
           <button
-            ref={mobileMenuToggleRef}
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
             className={`md:hidden ${isScrolled ? "text-gray-900" : "text-white"}`}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            onClick={(event) => {
+              // WebKit may leave a tapped button unfocused. Give the dialog a return target.
+              event.currentTarget.focus({ preventScroll: true });
+              mobileMenuRef.current?.showModal();
+              mobileMenuFirstItemRef.current?.focus();
+              setMobileMenuOpen(true);
+            }}
           >
-            {mobileMenuOpen ? (
-              <X size={26} aria-hidden="true" />
-            ) : (
-              <Menu size={26} aria-hidden="true" />
-            )}
+            <Menu size={26} aria-hidden="true" />
           </button>
         </div>
       </nav>
 
       {/* ── Mobile full-screen menu ────────────────────────────────────── */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            id="mobile-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile navigation menu"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-white flex flex-col items-center justify-center gap-6 md:hidden"
-          >
+      <dialog
+        ref={mobileMenuRef}
+        id="mobile-menu"
+        aria-label="Mobile navigation menu"
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-white text-gray-900"
+        onClose={(event) => {
+          // A queued close can arrive after a quick reopen.
+          setMobileMenuOpen(event.currentTarget.open);
+        }}
+      >
+        <div className="mt-14 h-[calc(100%-3.5rem)] overflow-y-auto overscroll-contain">
+          <div className="flex min-h-full flex-col items-center justify-center gap-6 px-4 pb-6">
             <button
-              ref={mobileMenuFirstItemRef}
               type="button"
+              ref={mobileMenuFirstItemRef}
               onClick={() => scrollTo("hero")}
               aria-label="Go to top — Dotfit Fitness"
               className="flex items-center gap-3 mb-2"
@@ -1045,9 +1067,17 @@ export default function Home() {
                 </a>
               ))}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="absolute top-0 right-0 flex h-14 w-14 items-center justify-center bg-white"
+          onClick={() => mobileMenuRef.current?.close()}
+        >
+          <X size={26} aria-hidden="true" />
+        </button>
+      </dialog>
 
       {/* ── Desktop floating buttons ───────────────────────────────────── */}
       <div className="fixed bottom-5 left-5 z-50 hidden md:flex flex-col gap-3">
