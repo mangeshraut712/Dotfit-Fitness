@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { applyPageMeta, GUIDE_PAGE_META } from "@/lib/page-meta";
 import {
@@ -463,6 +463,17 @@ function ExerciseCard({ exercise, index }: { exercise: Exercise; index: number }
 
 export default function GuidePage() {
   const [active, setActive] = useState(1);
+  const overview = useRef<HTMLElement>(null);
+
+  function selectLevel(next: number) {
+    if (next === active) return;
+    setActive(next);
+
+    // The sticky selector starts just after the overview in normal document flow.
+    const offset = overview.current?.getBoundingClientRect().bottom ?? 0;
+    if (offset < 0) window.scrollBy({ top: offset, behavior: "instant" });
+  }
+
   useEffect(() => {
     applyPageMeta(GUIDE_PAGE_META);
   }, []);
@@ -470,7 +481,7 @@ export default function GuidePage() {
   const visibleLevels = [1, 2, 3, 4, 5];
 
   return (
-    <main id="main-content" className="min-h-screen bg-white text-gray-900">
+    <main className="min-h-screen bg-white text-gray-900">
       <div className="bg-gray-950 text-white px-4 py-3 flex items-center justify-between gap-4">
         <a href={import.meta.env.BASE_URL} className="flex items-center gap-2 text-sm font-bold text-white/60 hover:text-white">
           <ArrowLeft className="w-4 h-4" /> Back to Dotfit Fitness
@@ -485,7 +496,7 @@ export default function GuidePage() {
         </div>
       </div>
 
-      <section className="training-guide bg-gray-950 text-white py-14 md:py-20">
+      <section ref={overview} className="training-guide bg-gray-950 text-white py-14 md:py-20">
         <div className="container mx-auto px-4 md:px-6 max-w-5xl grid md:grid-cols-[1.4fr_.8fr] gap-10 items-end">
           <div>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}
@@ -495,8 +506,9 @@ export default function GuidePage() {
               </div>
               <span className="text-primary font-black text-xs uppercase tracking-widest">Dotfit Fitness · Baner, Pune</span>
             </motion.div>
-            <motion.h1 initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, delay: 0.2, ease: [0.21, 0.47, 0.32, 0.98] }}
-              className="text-5xl md:text-7xl font-display font-black uppercase tracking-tighter leading-none mb-4">
+            <motion.h1 id="main-content" tabIndex={-1}
+              initial={{ opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.75, delay: 0.2, ease: [0.21, 0.47, 0.32, 0.98] }}
+              className="scroll-mt-12 text-5xl md:text-7xl font-display font-black uppercase tracking-tighter leading-none mb-4">
               Fitness<br /><span className="text-primary">Progression</span><br />Guide
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.42 }}
@@ -528,7 +540,7 @@ export default function GuidePage() {
               key={n}
               type="button"
               aria-pressed={active === n}
-              onClick={() => setActive(n)}
+              onClick={() => selectLevel(n)}
               className={`shrink-0 px-4 py-2 text-xs font-black uppercase tracking-widest border transition-all ${active === n ? "bg-primary text-white border-primary" : "bg-white text-gray-600 border-gray-200 hover:border-primary hover:text-primary"}`}
             >
               Level {n}

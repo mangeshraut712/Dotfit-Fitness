@@ -16,7 +16,7 @@ export default function NotFound() {
         <div className="text-8xl font-black text-gray-100 leading-none mb-2 select-none">
           404
         </div>
-        <h1 className="text-2xl font-black uppercase tracking-wider text-gray-900 mb-3">
+        <h1 id="main-content" tabIndex={-1} className="text-2xl font-black uppercase tracking-wider text-gray-900 mb-3">
           Page Not Found
         </h1>
         <p className="text-gray-500 font-medium text-sm leading-relaxed mb-8">
