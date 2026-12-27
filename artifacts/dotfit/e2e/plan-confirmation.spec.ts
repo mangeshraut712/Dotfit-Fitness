@@ -76,6 +76,7 @@ test("the contact WhatsApp link follows the current offer before submission", as
 
 for (const status of [201, 503]) {
   test(`contact details and plan stay fixed until the response (${status})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 720 });
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
     const submissions: string[] = [];
@@ -104,6 +105,9 @@ for (const status of [201, 503]) {
       await expect.poll(() => submissions).toEqual(["3 Months"]);
       for (const field of fields) await expect(field).toBeDisabled();
       await expect(plan).toContainText("3 Months");
+      // Reading the bottom of the form can put the shorter result above the fold.
+      await contact.getByRole("button", { name: /Sending/i }).evaluate((button) =>
+        button.scrollIntoView({ block: "start", behavior: "instant" }));
     } finally {
       release();
     }

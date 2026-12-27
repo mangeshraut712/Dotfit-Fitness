@@ -787,7 +787,7 @@ export default function Home() {
 
   const contactForm = useRef<HTMLFormElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
-  const nextFocus = useRef<"result" | "name" | null>(null);
+  const nextFocus = useRef<{ target: "result" | "name"; scrollY: number } | null>(null);
 
   function canFocusContact() {
     // The panel stays mounted during its exit animation. The toggle reflects
@@ -803,29 +803,34 @@ export default function Home() {
     const element = contactForm.current;
     if (!element || !(element.contains(document.activeElement) || canFocusContact())) return;
     const rect = element.getBoundingClientRect();
-    if (rect.top < window.innerHeight && rect.bottom > 0) nextFocus.current = "result";
+    if (rect.top < window.innerHeight && rect.bottom > 0) {
+      nextFocus.current = { target: "result", scrollY: window.scrollY };
+    }
   }
 
   function returnToForm() {
-    nextFocus.current = "name";
+    nextFocus.current = { target: "name", scrollY: window.scrollY };
     setFormDone(false);
     setHandoffUrl(null);
   }
 
   useEffect(() => {
-    const target = nextFocus.current;
+    const pending = nextFocus.current;
     // Wait for the automatic offer to close. Opening navigation or moving
     // focus elsewhere is an intentional departure from the form.
     if (showPopup && !mobileMenuOpen) return;
     nextFocus.current = null;
-    if (!target || mobileMenuOpen || !canFocusContact()) return;
-    const field = target === "result"
+    if (!pending || mobileMenuOpen || !canFocusContact()) return;
+    const field = pending.target === "result"
       ? resultHeading.current
       : contactForm.current?.elements.namedItem("name");
     if (!(field instanceof HTMLElement)) return;
-    // The visitor may have scrolled away while the offer was open.
-    const section = field.closest("#contact")?.getBoundingClientRect();
-    if (!section || section.bottom <= 0 || section.top >= window.innerHeight) return;
+    // A shorter result can move above the viewport without the visitor
+    // scrolling. Only recheck the section if the scroll position changed.
+    if (window.scrollY !== pending.scrollY) {
+      const section = field.closest("#contact")?.getBoundingClientRect();
+      if (!section || section.bottom <= 0 || section.top >= window.innerHeight) return;
+    }
     field.focus({ preventScroll: true });
     field.scrollIntoView({ block: "center", behavior: "instant" });
   }, [formDone, handoffUrl, showPopup, mobileMenuOpen]);
