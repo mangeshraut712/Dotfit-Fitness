@@ -116,3 +116,37 @@ test("closing the menu keeps navigation usable when offer storage is unavailable
   await expect(page.getByRole("dialog", { name: "Mobile navigation menu" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+for (const blocked of ["property", "read"]) {
+  test(`navigation loads with a local-only coach when storage ${blocked} fails at startup`, async ({ page, baseURL }) => {
+    const origin = new URL(baseURL ?? "http://localhost:5173").origin;
+    const requests: string[] = [];
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.includes("/api/openrouter/")) requests.push(url.pathname);
+      return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+    });
+    await page.addInitScript((mode) => {
+      const deny = () => { throw new DOMException("Storage disabled", "SecurityError"); };
+      if (mode === "property") Object.defineProperty(window, "sessionStorage", { get: deny });
+      else Storage.prototype.getItem = deny;
+    }, blocked);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const open = page.getByRole("button", { name: "Open menu" });
+    await expect(open).toBeVisible();
+    await open.click();
+    await page.keyboard.press("Escape");
+    await expect(open).toBeFocused();
+    await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+    const dialog = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+    await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
+    const input = dialog.getByLabel("Message the AI coach");
+    await input.fill("When is the gym open?");
+    await input.press("Enter");
+    await expect(dialog.getByText(/your gym-side fitness assistant/)).toBeVisible();
+    await dialog.getByRole("button", { name: "Clear conversation" }).click();
+    await expect(dialog.getByText(/your gym-side fitness assistant/)).toHaveCount(0);
+    expect(requests).toEqual([]);
+  });
+}

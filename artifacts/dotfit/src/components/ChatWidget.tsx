@@ -159,7 +159,6 @@ export default function ChatWidget() {
   const convToken = conversation?.token ?? null;
   const [initialized, setInitialized] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
-  const [offlineMode, setOfflineMode] = useState(false);
   const [clearNotice, setClearNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -167,13 +166,16 @@ export default function ChatWidget() {
   const abortRef = useRef<AbortController | null>(null);
   const clearEpochRef = useRef(0);
   // Parent updates such as closing the menu must not re-read browser storage.
-  const [pendingQueue] = useState(() =>
-    new PendingDeletionQueue(
-      typeof sessionStorage !== "undefined"
-        ? parsePendingDeletions(sessionStorage.getItem(PENDING_DELETIONS_KEY))
-        : [],
-    ),
-  );
+  const [{ pendingQueue, localOnly }] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(PENDING_DELETIONS_KEY);
+      return { pendingQueue: new PendingDeletionQueue(parsePendingDeletions(saved)), localOnly: false };
+    } catch {
+      // A failed read is not an empty queue. Leave any saved data untouched.
+      return { pendingQueue: new PendingDeletionQueue([]), localOnly: true };
+    }
+  });
+  const [offlineMode, setOfflineMode] = useState(localOnly);
   const flushPromiseRef = useRef<Promise<FlushResult> | null>(null);
 
   const persistPendingQueue = useCallback(() => {
@@ -248,7 +250,7 @@ export default function ChatWidget() {
   }, [open]);
 
   useEffect(() => {
-    if (!open || initialized) return;
+    if (!open || initialized || localOnly) return;
     setInitialized(true);
 
     if (pendingQueue.size > 0) {
@@ -303,7 +305,7 @@ export default function ChatWidget() {
         setOfflineMode(true);
         return undefined;
       });
-  }, [open, initialized, flushQueue, pendingQueue]);
+  }, [open, initialized, flushQueue, pendingQueue, localOnly]);
 
   function rememberChat(id: number, token: string) {
     sessionStorage.setItem(STORAGE_KEY, serializeStoredChat({ id, token }));
@@ -378,6 +380,11 @@ export default function ChatWidget() {
   async function sendMessage() {
     const text = input.trim();
     if (!text || streaming) return;
+    if (localOnly) {
+      setInput("");
+      showOfflineReply(text, true);
+      return;
+    }
 
     // A first send may need a conversation before the stream can start.
     setStreaming(true);
@@ -505,6 +512,11 @@ export default function ChatWidget() {
   }
 
   function clearChat() {
+    if (localOnly) {
+      setMessages([]);
+      setInput("");
+      return;
+    }
     const activeConvId = convId;
     const activeToken = convToken;
     let storedSession: StoredChat | null = null;
