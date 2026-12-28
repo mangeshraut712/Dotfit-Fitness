@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("mobile navigation receives keyboard focus and Escape restores the trigger", async ({ page, baseURL }) => {
+test("mobile navigation receives keyboard focus and Escape restores the trigger", async ({ page, baseURL, browserName }) => {
   const origin = new URL(baseURL ?? "http://localhost:5173").origin;
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -16,7 +16,8 @@ test("mobile navigation receives keyboard focus and Escape restores the trigger"
 
   const dialog = page.getByRole("dialog", { name: "Mobile navigation menu" });
   await expect(dialog.getByRole("button", { name: "Go to top — Dotfit Fitness" })).toBeFocused();
-  await page.keyboard.press("Tab");
+  const fullKeyboard = browserName === "webkit" && process.platform === "darwin";
+  await page.keyboard.press(fullKeyboard ? "Alt+Tab" : "Tab");
   await expect(dialog.getByRole("button", { name: "Go to About section" })).toBeFocused();
   await page.keyboard.press("Escape");
 
