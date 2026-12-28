@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("the timed offer keeps its actions reachable on a short screen", async ({ page, baseURL }) => {
+test("the timed offer keeps its actions reachable on a short screen", async ({ page, baseURL, browserName }) => {
   const origin = new URL(baseURL ?? "http://localhost:5173").origin;
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
@@ -17,9 +17,10 @@ test("the timed offer keeps its actions reachable on a short screen", async ({ p
   const close = offer.getByRole("button", { name: "Close special offer" });
   await expect(close).toBeFocused();
   await expect(close).toBeInViewport();
-  await page.keyboard.press("Tab");
+  const tab = browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
+  await page.keyboard.press(tab);
   await expect(offer.getByRole("button", { name: "Book My Free Trial" })).toBeFocused();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(tab);
   const dismiss = offer.getByRole("button", { name: "No thanks" });
   await expect(dismiss).toBeFocused();
   await expect(dismiss).toBeInViewport();
@@ -72,3 +73,33 @@ for (const panel of ["menu", "coach"] as const) {
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 }
+
+test("booking from the timed offer uncovers the mobile form and keeps the coach draft", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  // Keep the real clock for the coach exit animation and hit testing.
+  test.setTimeout(60_000);
+  await page.goto("/");
+  const open = page.getByRole("button", { name: "Open AI Fitness Coach" });
+  await open.click();
+  const draft = page.getByLabel("Message the AI coach");
+  await draft.fill("What should I bring?");
+
+  const offer = page.getByRole("dialog", { name: /Your First Session Is Free/i });
+  await expect(offer).toBeVisible({ timeout: 30_000 });
+  await offer.getByRole("button", { name: "Book My Free Trial" }).press("Enter");
+  const contact = page.locator("#contact");
+  await expect(contact.locator("h2")).toBeFocused();
+  await expect(contact.getByRole("combobox")).toContainText("Free Trial");
+  const name = contact.getByLabel("Full Name");
+  await expect(page.getByRole("dialog", { name: "Dotfit AI Coach" })).toHaveCount(0);
+  await name.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await name.click({ timeout: 5000 });
+  await expect(name).toBeFocused();
+  await open.click();
+  await expect(draft).toHaveValue("What should I bring?");
+});

@@ -157,3 +157,21 @@ for (const [blocked, when] of [
     expect(requests).toEqual([]);
   });
 }
+
+test("choosing Contact from the menu uncovers the form behind the coach", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    return url.origin === origin && !url.pathname.includes("/api/") ? route.continue() : route.abort();
+  });
+  await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open AI Fitness Coach" }).click();
+  const coach = page.getByRole("dialog", { name: "Dotfit AI Coach" });
+  await expect(coach).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "Go to Contact section" }).click();
+  await expect(page.locator("#contact h2")).toBeFocused();
+  await expect(coach).toHaveCount(0);
+});

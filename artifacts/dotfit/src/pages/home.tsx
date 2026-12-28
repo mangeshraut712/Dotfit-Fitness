@@ -737,6 +737,7 @@ const schedule = [
 export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerLogoRef = useRef<HTMLButtonElement>(null);
   const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
@@ -937,6 +938,7 @@ export default function Home() {
 
   const scrollTo = (id: string, keyboardJump = false) => {
     mobileMenuRef.current?.close();
+    if (id === "contact") setCoachOpen(false);
     const target = document.getElementById(id);
     if ((mobileMenuOpen || keyboardJump) && target) {
       target.querySelector<HTMLElement>("h1, h2, h3")?.focus({ preventScroll: true });
@@ -1231,7 +1233,7 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      <ChatWidget />
+      <ChatWidget open={coachOpen} onOpenChange={setCoachOpen} />
 
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button

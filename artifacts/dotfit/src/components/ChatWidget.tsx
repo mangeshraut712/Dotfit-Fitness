@@ -150,8 +150,10 @@ function TypingDots() {
 const STORAGE_KEY = "dotfit_chat_conv_id";
 const PENDING_DELETIONS_KEY = "dotfit_chat_pending_deletions";
 
-export default function ChatWidget() {
-  const [open, setOpen] = useState(false);
+export default function ChatWidget({ open, onOpenChange }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -276,11 +278,11 @@ export default function ChatWidget() {
       if (panelRef.current?.contains(document.activeElement)) {
         launcherRef.current?.focus({ preventScroll: true });
       }
-      setOpen(false);
+      onOpenChange(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     if (!open || initialized || localOnly) return;
@@ -657,7 +659,7 @@ export default function ChatWidget() {
         ref={launcherRef}
         aria-expanded={open}
         aria-controls="dotfit-coach-panel"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => onOpenChange(!open)}
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
         className="fixed bottom-20 right-5 z-50 w-14 h-14 bg-gray-950 text-white rounded-full flex items-center justify-center shadow-[0_4px_24px_rgba(0,0,0,0.45)] border border-white/10"
