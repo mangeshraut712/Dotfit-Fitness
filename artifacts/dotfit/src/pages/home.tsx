@@ -737,6 +737,7 @@ const schedule = [
 export default function Home() {
   const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerLogoRef = useRef<HTMLButtonElement>(null);
   const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
@@ -957,6 +958,7 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string, keyboardJump = false) => {
+    setCoachOpen(false);
     setFormDone(false);
     form.setValue("plan", plan, { shouldValidate: true });
     setHandoffUrl(null);
@@ -1231,7 +1233,7 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      <ChatWidget />
+      <ChatWidget open={coachOpen} onOpenChange={setCoachOpen} />
 
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button
