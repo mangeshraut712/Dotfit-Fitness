@@ -938,6 +938,7 @@ export default function Home() {
 
   const scrollTo = (id: string, keyboardJump = false) => {
     mobileMenuRef.current?.close();
+    if (id === "contact") setCoachOpen(false);
     const target = document.getElementById(id);
     if ((mobileMenuOpen || keyboardJump) && target) {
       target.querySelector<HTMLElement>("h1, h2, h3")?.focus({ preventScroll: true });
@@ -958,7 +959,6 @@ export default function Home() {
   } as const;
 
   const bookPlan = (plan: string, keyboardJump = false) => {
-    setCoachOpen(false);
     setFormDone(false);
     form.setValue("plan", plan, { shouldValidate: true });
     setHandoffUrl(null);
