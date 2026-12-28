@@ -734,6 +734,7 @@ export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const headerLogoRef = useRef<HTMLButtonElement>(null);
   const mobileMenuFirstItemRef = useRef<HTMLButtonElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDialogElement>(null);
   const [scrollPct, setScrollPct] = useState(0);
   const [formDone, setFormDone] = useState(false);
@@ -799,16 +800,19 @@ export default function Home() {
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const menu = mobileMenuRef.current;
-    const desktop = window.matchMedia("(min-width: 48rem)");
+    const trigger = menuTriggerRef.current;
+    if (!trigger) return;
     const closeOnDesktop = () => {
-      if (!desktop.matches || !menu?.open) return;
+      if (trigger.getClientRects().length || !menu?.open) return;
       menu.close();
       // The mobile trigger is hidden at this breakpoint.
       headerLogoRef.current?.focus({ preventScroll: true });
     };
-    desktop.addEventListener("change", closeOnDesktop);
+    // Text resizing can switch the header layout without a viewport resize.
+    const observer = new ResizeObserver(closeOnDesktop);
+    observer.observe(trigger);
     closeOnDesktop();
-    return () => desktop.removeEventListener("change", closeOnDesktop);
+    return () => observer.disconnect();
   }, [mobileMenuOpen]);
 
   type ContactFormValues = {
@@ -997,7 +1001,7 @@ export default function Home() {
       {/* ── Navigation ────────────────────────────────────────────────── */}
       <nav
         aria-label="Main navigation"
-        className={`fixed left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-white/98 backdrop-blur-md border-b border-gray-100 py-3 shadow-sm top-0" : "bg-transparent py-5"}`}
+        className={`@container fixed left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-white/98 backdrop-blur-md border-b border-gray-100 py-3 shadow-sm top-0" : "bg-transparent py-5"}`}
         style={{ top: isScrolled ? "3px" : "35px" }}
       >
         <div className="container mx-auto px-4 md:px-6 flex items-center gap-4 md:gap-8">
@@ -1016,34 +1020,36 @@ export default function Home() {
               className="h-11 w-11 md:h-12 md:w-12 object-contain drop-shadow-md"
             />
           </button>
-          <div className="hidden md:flex items-center gap-2 lg:gap-6 ml-auto" role="menubar">
-            {[
-              "About",
-              "Classes",
-              "Pricing",
-              "Team",
-              "Gallery",
-              "FAQ",
-              "Location",
-            ].map((item) => (
-              <button
-                key={item}
-                role="menuitem"
-                onClick={(event) =>
-                  scrollTo(sectionIds[item as keyof typeof sectionIds], event.detail === 0)
-                }
-                aria-label={`Navigate to ${item} section`}
+          <div className="hidden md:flex items-center gap-2 @min-[64rem]:gap-6 ml-auto">
+            <div className="hidden @min-[48rem]:flex items-center gap-[inherit]" role="menubar">
+              {[
+                "About",
+                "Classes",
+                "Pricing",
+                "Team",
+                "Gallery",
+                "FAQ",
+                "Location",
+              ].map((item) => (
+                <button
+                  key={item}
+                  role="menuitem"
+                  onClick={(event) =>
+                    scrollTo(sectionIds[item as keyof typeof sectionIds], event.detail === 0)
+                  }
+                  aria-label={`Navigate to ${item} section`}
+                  className={`text-xs font-bold transition-colors uppercase tracking-widest ${isScrolled ? "text-gray-700 hover:text-primary" : "text-white/90 hover:text-primary"}`}
+                >
+                  {item}
+                </button>
+              ))}
+              <a
+                href={`${BASE_URL}guide`}
                 className={`text-xs font-bold transition-colors uppercase tracking-widest ${isScrolled ? "text-gray-700 hover:text-primary" : "text-white/90 hover:text-primary"}`}
               >
-                {item}
-              </button>
-            ))}
-            <a
-              href={`${BASE_URL}guide`}
-              className={`text-xs font-bold transition-colors uppercase tracking-widest ${isScrolled ? "text-gray-700 hover:text-primary" : "text-white/90 hover:text-primary"}`}
-            >
-              Guide
-            </a>
+                Guide
+              </a>
+            </div>
             <Button
               disabled={isSubmitting}
               onClick={() => bookPlan("Free Trial")}
@@ -1053,10 +1059,11 @@ export default function Home() {
             </Button>
           </div>
           <button
+            ref={menuTriggerRef}
             aria-label="Open menu"
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu"
-            className={`md:hidden ${isScrolled ? "text-gray-900" : "text-white"}`}
+            className={`ml-auto md:ml-0 md:@min-[48rem]:hidden ${isScrolled ? "text-gray-900" : "text-white"}`}
             onClick={(event) => {
               // WebKit may leave a tapped button unfocused. Give the dialog a return target.
               event.currentTarget.focus({ preventScroll: true });
