@@ -71,7 +71,13 @@ import { contactApiErrorMessage, confirmsContact, whatsappFollowUpUrl, whatsappH
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
 import { BASE_URL, assetUrl, pageUrl } from "@/lib/paths";
-import { contactSubmissionSchema } from "@workspace/api-zod";
+import { CONTACT_PLANS, contactSubmissionSchema } from "@workspace/api-zod";
+
+// Keep the catch-all last so End still reaches General Inquiry.
+const inquiryOptions = [
+  ...CONTACT_PLANS.filter((plan) => plan !== "General Inquiry"),
+  "General Inquiry",
+];
 
 /* ─── Animated count-up hook ────────────────────────────────────────────── */
 function useCountUp(target: number, duration = 1800) {
@@ -3647,16 +3653,7 @@ export default function Home() {
                             className="rounded-none border-gray-200"
                             onCloseAutoFocus={() => { planPointer.current = null; }}
                           >
-                            {[
-                              "Free Trial",
-                              "1 Month",
-                              "3 Months",
-                              "6 Months",
-                              "1 Year",
-                              "Personal Training",
-                              "Zumba / Yoga Classes",
-                              "General Inquiry",
-                            ].map((v) => (
+                            {inquiryOptions.map((v) => (
                               <SelectItem
                                 key={v}
                                 value={v}
