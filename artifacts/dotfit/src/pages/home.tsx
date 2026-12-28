@@ -1010,7 +1010,7 @@ export default function Home() {
             ref={headerLogoRef}
             type="button"
             className="cursor-pointer bg-transparent border-0 p-0 flex items-center shrink-0"
-            onClick={() => scrollTo("hero")}
+            onClick={(event) => scrollTo("hero", event.detail === 0)}
             aria-label="Go to top — Dotfit Fitness"
           >
             <img
@@ -1094,7 +1094,7 @@ export default function Home() {
             <button
               type="button"
               ref={mobileMenuFirstItemRef}
-              onClick={() => scrollTo("hero")}
+              onClick={(event) => scrollTo("hero", event.detail === 0)}
               aria-label="Go to top — Dotfit Fitness"
               className="flex items-center gap-3 mb-2"
             >
@@ -1213,7 +1213,10 @@ export default function Home() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.7 }}
             transition={{ duration: 0.2 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            onClick={(event) => {
+              if (event.detail === 0) scrollTo("hero", true);
+              else window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
             aria-label="Scroll to top"
             className="fixed bottom-5 right-5 z-50 w-11 h-11 bg-primary text-white hidden md:flex items-center justify-center shadow-xl hover:bg-primary/90 transition-colors"
           >
@@ -1342,7 +1345,7 @@ export default function Home() {
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button
-                onClick={() => scrollTo("pricing")}
+                onClick={(event) => scrollTo("pricing", event.detail === 0)}
                 size="lg"
                 variant="outline"
                 className="h-14 px-10 border-white/20 bg-white/5 hover:bg-white/10 hover:border-primary/40 text-white rounded-none text-sm uppercase tracking-widest font-bold"
@@ -2428,7 +2431,7 @@ export default function Home() {
                 ))}
               </ul>
               <Button
-                onClick={() => scrollTo("contact")}
+                onClick={(event) => scrollTo("contact", event.detail === 0)}
                 className="w-fit bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-black"
               >
                 Start My Journey <ArrowRight className="ml-2 w-4 h-4" />
@@ -3092,7 +3095,7 @@ export default function Home() {
                     {tip.read}
                   </span>
                   <button
-                    onClick={() => scrollTo("contact")}
+                    onClick={(event) => scrollTo("contact", event.detail === 0)}
                     className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-1 hover:gap-2 transition-all"
                   >
                     Ask Our Trainers <ChevronRight className="w-3 h-3" />
@@ -3434,7 +3437,7 @@ export default function Home() {
           </div>
           <div className="flex justify-center mt-10">
             <button
-              onClick={() => scrollTo("contact")}
+              onClick={(event) => scrollTo("contact", event.detail === 0)}
               className="h-14 px-12 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-sm transition-colors shadow-lg shadow-primary/20"
             >
               Get Started →
