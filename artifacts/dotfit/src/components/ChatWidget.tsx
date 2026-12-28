@@ -163,6 +163,8 @@ export default function ChatWidget() {
   const [clearNotice, setClearNotice] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const clearEpochRef = useRef(0);
@@ -243,7 +245,11 @@ export default function ChatWidget() {
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+      if (panelRef.current?.contains(document.activeElement)) {
+        launcherRef.current?.focus({ preventScroll: true });
+      }
+      setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -567,6 +573,7 @@ export default function ChatWidget() {
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void sendMessage();
@@ -579,6 +586,7 @@ export default function ChatWidget() {
       <motion.button
         type="button"
         aria-label={open ? "Close AI Coach" : "Open AI Fitness Coach"}
+        ref={launcherRef}
         aria-expanded={open}
         aria-controls="dotfit-coach-panel"
         onClick={() => setOpen((o) => !o)}
@@ -616,6 +624,7 @@ export default function ChatWidget() {
         {open && (
           <motion.div
             key="chat-panel"
+            ref={panelRef}
             initial={{ opacity: 0, y: 24, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.95 }}
@@ -776,8 +785,8 @@ export default function ChatWidget() {
                   onKeyDown={handleKeyDown}
                   placeholder="Ask about training, nutrition…"
                   rows={1}
-                  disabled={streaming}
-                  className="flex-1 bg-gray-800 text-white placeholder:text-gray-300 text-sm rounded-xl px-3 py-2.5 border border-white/10 focus:border-primary/60 focus:outline-none resize-none leading-relaxed disabled:opacity-50 max-h-28 overflow-y-auto"
+                  readOnly={streaming}
+                  className="flex-1 bg-gray-800 text-white placeholder:text-gray-300 text-sm rounded-xl px-3 py-2.5 border border-white/10 focus:border-primary/60 focus:outline-none resize-none leading-relaxed read-only:opacity-50 max-h-28 overflow-y-auto"
                   style={{ height: "auto", minHeight: "40px" }}
                   onInput={(e) => {
                     const el = e.currentTarget;
@@ -788,7 +797,11 @@ export default function ChatWidget() {
                 <motion.button
                   type="button"
                   aria-label="Send message"
-                  onClick={() => void sendMessage()}
+                  onClick={(event) => {
+                    // Move keyboard focus before Send becomes disabled, never when the reply arrives.
+                    if (event.detail === 0) inputRef.current?.focus({ preventScroll: true });
+                    void sendMessage();
+                  }}
                   disabled={!input.trim() || streaming}
                   whileTap={{ scale: 0.9 }}
                   className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
