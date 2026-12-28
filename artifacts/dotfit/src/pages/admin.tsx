@@ -599,7 +599,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                             onKeyDown={preventStatusRepeat}
                             onClick={(event) => void cycleStatus(c, event.detail === 0)}
                             aria-disabled={isUpdating}
-                            aria-label={`Lead status is ${status}. Activate to change it.`}
+                            aria-label={`Lead status is ${status}. Activate to change it. ${c.name}, #${c.id}.`}
                             className={`flex items-center gap-1.5 text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-sm transition-all hover:opacity-80 ${STATUS_STYLES[status]} ${isUpdating ? "opacity-50 cursor-wait" : "cursor-pointer"}`}
                           >
                             {isUpdating
@@ -654,7 +654,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                           onKeyDown={preventStatusRepeat}
                           onClick={(event) => void cycleStatus(c, event.detail === 0)}
                           aria-disabled={isUpdating}
-                          aria-label={`Lead status is ${status}. Activate to change it.`}
+                          aria-label={`Lead status is ${status}. Activate to change it. ${c.name}, #${c.id}.`}
                           className={`flex items-center gap-1 text-xs font-black uppercase tracking-wide px-2 py-0.5 rounded-sm ${STATUS_STYLES[status]}`}>
                           {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <div className={`w-1.5 h-1.5 rounded-full ${STATUS_DOTS[status]}`} />}
                           {status}
