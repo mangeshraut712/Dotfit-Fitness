@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -16,6 +16,11 @@ type SortKey = keyof Contact;
 
 const STATUSES = ["New", "Contacted", "Converted"] as const;
 type Status = typeof STATUSES[number];
+
+// A quick save can finish while Enter is still held down.
+function preventStatusRepeat(event: KeyboardEvent<HTMLButtonElement>) {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+}
 
 const STATUS_STYLES: Record<Status, string> = {
   New: "bg-blue-50 text-blue-700 border border-blue-200",
@@ -562,6 +567,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                         </td>
                         <td className="px-4 py-3">
                           <button
+                            onKeyDown={preventStatusRepeat}
                             onClick={(event) => void cycleStatus(c, event.detail === 0)}
                             aria-disabled={isUpdating}
                             aria-label={`Lead status is ${status}. Activate to change it.`}
@@ -613,6 +619,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
+                          onKeyDown={preventStatusRepeat}
                           onClick={(event) => void cycleStatus(c, event.detail === 0)}
                           aria-disabled={isUpdating}
                           aria-label={`Lead status is ${status}. Activate to change it.`}
