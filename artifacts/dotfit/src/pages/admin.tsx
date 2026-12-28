@@ -395,7 +395,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
           </button>
           <button
             onClick={() => exportCSV(filtered, statusOverrides)}
-            disabled={!filtered.length || updatingIds.size > 0}
+            disabled={isError || !filtered.length || updatingIds.size > 0}
             className="flex items-center gap-1.5 text-xs font-black text-white bg-primary hover:bg-primary/90 transition-colors px-4 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Download className="w-3.5 h-3.5" />
