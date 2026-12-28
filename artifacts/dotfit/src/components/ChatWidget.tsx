@@ -450,6 +450,19 @@ export default function ChatWidget() {
     } : null;
     pendingOpeningSend.current = pending;
 
+    // A transient failure still belongs to the conversation we sent to.
+    // Retire the empty welcome conversation before a retry or Clear.
+    function keepSentConversation() {
+      if (!pending || pendingOpeningSend.current !== pending) return;
+      pendingOpeningSend.current = null;
+      const { opening, sent } = pending;
+      if (openingRef.current === opening) openingRef.current = null;
+      if (opening.empty && opening.empty.id !== sent.id) {
+        rememberChat(sent.id, sent.token);
+        void discardConversation(opening.empty.id, opening.empty.token);
+      }
+    }
+
     try {
       const res = await fetch(
         `${getApiBase()}/conversations/${activeConvId}/messages`,
@@ -468,29 +481,24 @@ export default function ChatWidget() {
         // A rejected/deleted conversation cannot recover by retrying its ID.
         // Leave transient failures attached to the existing session.
         if ((res.status === 401 || res.status === 404) && !ctrl.signal.aborted) {
+          if (pendingOpeningSend.current === pending) pendingOpeningSend.current = null;
           setConversation((current) =>
             current?.id === activeConvId && current.token === activeToken ? null : current
           );
           const stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
           if (stored?.id === activeConvId && stored.token === activeToken) {
-            sessionStorage.removeItem(STORAGE_KEY);
+            // The rejected session may have replaced an earlier, valid welcome.
+            const welcome = pending?.opening.empty;
+            if (welcome && welcome.id !== activeConvId) rememberChat(welcome.id, welcome.token);
+            else sessionStorage.removeItem(STORAGE_KEY);
           }
         }
         throw new Error("Stream failed");
       }
 
       if (ctrl.signal.aborted) return;
-      // A quick send can create a session while the empty welcome session is pending.
-      // Keep the welcome session as a fallback only until the send is accepted.
-      if (opening) {
-        pendingOpeningSend.current = null;
-        if (openingRef.current === opening) openingRef.current = null;
-        if (opening.empty && opening.empty.id !== activeConvId) {
-          rememberChat(activeConvId, activeToken);
-          void discardConversation(opening.empty.id, opening.empty.token);
-        }
-        setOfflineMode(false);
-      }
+      keepSentConversation();
+      if (opening) setOfflineMode(false);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -551,9 +559,7 @@ export default function ChatWidget() {
       }
       setStreaming(false);
     } finally {
-      if (!ctrl.signal.aborted && pendingOpeningSend.current === pending) {
-        pendingOpeningSend.current = null;
-      }
+      if (!ctrl.signal.aborted) keepSentConversation();
     }
   }
 
