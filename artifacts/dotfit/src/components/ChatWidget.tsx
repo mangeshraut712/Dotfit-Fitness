@@ -167,6 +167,7 @@ export default function ChatWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const pendingOpeningSend = useRef<{ opening: { empty?: StoredChat }; sent: StoredChat } | null>(null);
   const openingRef = useRef<{ empty?: StoredChat } | null>(null);
   const clearEpochRef = useRef(0);
   // Parent updates such as closing the menu must not re-read browser storage.
@@ -441,6 +442,13 @@ export default function ChatWidget() {
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    // During initialization either creation can replace the stored session.
+    // Clear must still remove both until the server accepts the message.
+    const pending = opening ? {
+      opening,
+      sent: { id: activeConvId, token: activeToken },
+    } : null;
+    pendingOpeningSend.current = pending;
 
     try {
       const res = await fetch(
@@ -475,6 +483,7 @@ export default function ChatWidget() {
       // A quick send can create a session while the empty welcome session is pending.
       // Keep the welcome session as a fallback only until the send is accepted.
       if (opening) {
+        pendingOpeningSend.current = null;
         if (openingRef.current === opening) openingRef.current = null;
         if (opening.empty && opening.empty.id !== activeConvId) {
           rememberChat(activeConvId, activeToken);
@@ -541,6 +550,10 @@ export default function ChatWidget() {
         showOfflineReply(text);
       }
       setStreaming(false);
+    } finally {
+      if (!ctrl.signal.aborted && pendingOpeningSend.current === pending) {
+        pendingOpeningSend.current = null;
+      }
     }
   }
 
@@ -574,6 +587,13 @@ export default function ChatWidget() {
     setClearBlocked(false);
     setConversation(null);
     setClearNotice(null);
+    const pending = pendingOpeningSend.current;
+    pendingOpeningSend.current = null;
+    if (pending) {
+      pendingQueue.enqueue(pending.sent.id, pending.sent.token);
+      const empty = pending.opening.empty;
+      if (empty) pendingQueue.enqueue(empty.id, empty.token);
+    }
     if (activeConvId && activeToken) {
       pendingQueue.enqueue(activeConvId, activeToken);
     }
