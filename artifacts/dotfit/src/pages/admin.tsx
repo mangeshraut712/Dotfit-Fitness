@@ -212,16 +212,27 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   const [sortAsc, setSortAsc] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [statusOverrides, setStatusOverrides] = useState<Record<number, Status>>({});
-  const [unconfirmed, setUnconfirmed] = useState<Set<number>>(new Set());
+  const [unconfirmed, setUnconfirmed] = useState<Map<number, symbol>>(new Map());
   const [updatingIds, setUpdatingIds] = useState<Set<number>>(new Set());
 
   const { data: contacts = [], isLoading, isError, refetch, isFetching } = useQuery<Contact[]>({
     queryKey: ["contacts", adminKey],
-    queryFn: async () => {
-      const res = await apiFetch("/api/contacts", adminKey);
+    queryFn: async ({ signal }) => {
+      const res = await apiFetch("/api/contacts", adminKey, { signal });
       if (res.status === 401) { onLogout(); throw new Error("Unauthorized"); }
       if (!res.ok) throw new Error("Failed to fetch contacts");
-      return res.json() as Promise<Contact[]>;
+      const rows = await res.json() as Contact[];
+      // A read can confirm only failures already known when it started.
+      if (!signal.aborted && unconfirmed.size) {
+        setUnconfirmed((current) => {
+          const remaining = new Map(current);
+          for (const { id } of rows) {
+            if (current.get(id) === unconfirmed.get(id)) remaining.delete(id);
+          }
+          return remaining.size === current.size ? current : remaining;
+        });
+      }
+      return rows;
     },
     refetchInterval: 30000,
   });
@@ -241,7 +252,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     setUpdatingIds((prev) => new Set(prev).add(c.id));
     setUnconfirmed((prev) => {
       if (!prev.has(c.id)) return prev;
-      const remaining = new Set(prev);
+      const remaining = new Map(prev);
       remaining.delete(c.id);
       return remaining;
     });
@@ -258,7 +269,8 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
         old ? old.map((x) => (x.id === updated.id ? updated : x)) : old
       );
     } catch {
-      setUnconfirmed((prev) => new Set(prev).add(c.id));
+      const failure = Symbol();
+      setUnconfirmed((prev) => new Map(prev).set(c.id, failure));
     } finally {
       // An optimistic status must never mask later refreshes.
       setStatusOverrides((prev) => {

@@ -51,7 +51,7 @@ Framed captures of the live site (current UI).
 - AI Health & Fitness Coach with streaming + offline fallback
 - Lead management dashboard for gym staff (CSV exports use the browser-local date in the filename)
   - A status button accepts one change at a time. When a keyboard action moves a lead out of the active filter, focus returns to that filter.
-  - If a change cannot be confirmed, refresh to check the saved status before retrying. A refresh already in progress when a save succeeds cannot overwrite that save.
+  - If a change cannot be confirmed, refresh to check the saved status before retrying. The warning clears when a later refresh returns that lead. A refresh already in progress when a save succeeds cannot overwrite that save.
 - Polished SEO, metadata, and brand presentation
 
 ---
