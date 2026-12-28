@@ -27,6 +27,7 @@ interface Message {
   role: "user" | "assistant";
   content: string;
   streaming?: boolean;
+  interrupted?: boolean;
 }
 
 function getApiBase(): string {
@@ -405,7 +406,7 @@ export default function ChatWidget() {
     });
   }
 
-  function writeAssistant(next: AssistantDraft) {
+  function writeAssistant(next: AssistantDraft & { interrupted?: boolean }) {
     setMessages((prev) => {
       const copy = [...prev];
       const last = copy[copy.length - 1];
@@ -565,8 +566,7 @@ export default function ChatWidget() {
       if (useOfflineReply || !draft.content.trim()) {
         showOfflineReply(text);
       } else if (!stopped) {
-        draft = finishCoachDraft(draft);
-        writeAssistant(draft);
+        writeAssistant({ ...finishCoachDraft(draft), interrupted: true });
       }
       setStreaming(false);
     } catch (err) {
@@ -799,6 +799,11 @@ export default function ChatWidget() {
                     ) : (
                       <p className="text-sm leading-relaxed whitespace-pre-wrap">
                         {msg.content}
+                      </p>
+                    )}
+                    {msg.interrupted && (
+                      <p role="status" className="mt-2 text-sm font-medium text-amber-200">
+                        This reply may be incomplete. Please ask again.
                       </p>
                     )}
                     {msg.role === "assistant" && msg.streaming && msg.content && (
