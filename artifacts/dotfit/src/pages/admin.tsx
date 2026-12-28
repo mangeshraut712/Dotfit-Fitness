@@ -319,8 +319,11 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
 
   const plans = useMemo(() => {
     const set = new Set(contacts.map((c) => c.plan));
+    // A refresh can remove the last matching lead. Keep the active filter
+    // visible until staff change it, without widening their export.
+    if (planFilter !== "All") set.add(planFilter);
     return ["All", ...Array.from(set)];
-  }, [contacts]);
+  }, [contacts, planFilter]);
 
   const topPlan = useMemo(() => {
     if (!contacts.length) return "—";
