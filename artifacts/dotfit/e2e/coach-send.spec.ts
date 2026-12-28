@@ -63,6 +63,7 @@ for (const outcome of ["online", "offline"]) {
       await expect(reply).toBeVisible();
       await expect(reply).toHaveCount(1);
       if (outcome === "offline") {
+        await expect(dialog.getByText(/Sunday: 6 AM–12 PM only/)).toBeVisible();
         await expect(dialog.getByText("Offline", { exact: true })).toBeVisible();
       }
       expect.soft(creations).toBe(2);

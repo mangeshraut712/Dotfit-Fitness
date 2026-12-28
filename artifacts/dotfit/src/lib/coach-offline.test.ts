@@ -72,3 +72,18 @@ describe("offline membership policies", () => {
     expect(reply).not.toContain("Membership transfer fee");
   });
 });
+
+describe("offline opening hours", () => {
+  it.each(["When is the gym open?", "Opening hours?", "What time do you close?", "Sunday hours", "Is Dotfit open today?"])("provides the regular Pune schedule for %s", (question) => {
+    const reply = getOfflineReply(question);
+    expect(reply).toContain("Mon–Sat: 6 AM–12 PM and 4 PM–10 PM");
+    expect(reply).toContain("Sunday: 6 AM–12 PM only");
+    expect(reply).toContain("IST");
+    expect(reply).not.toContain("progressive overload");
+  });
+
+  it("keeps workout questions in the training category", () => {
+    expect(getOfflineReply("How do you open your hips for a squat?")).toContain("progressive overload");
+    expect(getOfflineReply("Should I work out for two hours per workout?")).toContain("progressive overload");
+  });
+});
