@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   MessageCircle,
@@ -216,10 +216,21 @@ export default function ChatWidget() {
     return p;
   }, [pendingQueue, persistPendingQueue]);
 
-  useEffect(() => {
-    // Send and Clear reset the controlled value without firing a DOM input event.
-    if (!input && inputRef.current) inputRef.current.style.height = "auto";
-  }, [input]);
+  useLayoutEffect(() => {
+    // Reopening a draft and choosing a suggestion do not fire input events.
+    const el = inputRef.current;
+    if (!open || !el) return;
+    const fitDraft = () => {
+      el.style.height = "auto";
+      if (input && el.scrollHeight > el.clientHeight) {
+        el.style.height = `${Math.min(el.scrollHeight + el.offsetHeight - el.clientHeight, 112)}px`;
+      }
+    };
+    fitDraft();
+    if (!input) return;
+    window.addEventListener("resize", fitDraft);
+    return () => window.removeEventListener("resize", fitDraft);
+  }, [open, input]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     messagesEndRef.current?.scrollIntoView({ behavior });
@@ -793,11 +804,6 @@ export default function ChatWidget() {
                   readOnly={streaming}
                   className="flex-1 bg-gray-800 text-white placeholder:text-gray-300 text-sm rounded-xl px-3 py-2.5 border border-white/10 focus:border-primary/60 focus:outline-none resize-none leading-relaxed read-only:opacity-50 max-h-28 overflow-y-auto"
                   style={{ height: "auto", minHeight: "40px" }}
-                  onInput={(e) => {
-                    const el = e.currentTarget;
-                    el.style.height = "auto";
-                    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
-                  }}
                 />
                 <motion.button
                   type="button"
