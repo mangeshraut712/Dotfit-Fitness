@@ -632,22 +632,31 @@ function OfferPopup({
 }
 
 /* ─── Gym open/closed status (IST) ──────────────────────────────────────── */
-function useGymStatus() {
-  const [status, setStatus] = useState(() => getGymStatus(new Date()));
-  useEffect(() => {
-    const id = setInterval(() => setStatus(getGymStatus(new Date())), 30000);
-    return () => clearInterval(id);
-  }, []);
-  return status;
+function gymHoursAt(now: Date) {
+  return { dailyLabel: getDailyBanner(now), gymStatus: getGymStatus(now) };
 }
 
-function useDailyLabel() {
-  const [label, setLabel] = useState(() => getDailyBanner(new Date()));
+function useGymHours() {
+  const [hours, setHours] = useState(() => gymHoursAt(new Date()));
   useEffect(() => {
-    const id = setInterval(() => setLabel(getDailyBanner(new Date())), 30000);
-    return () => clearInterval(id);
+    let timer: number;
+    function refresh() {
+      window.clearTimeout(timer);
+      const current = new Date();
+      setHours(gymHoursAt(current));
+      // Opening times are minute-aligned, regardless of when the page loaded.
+      timer = window.setTimeout(refresh, 60_000 - current.getTime() % 60_000);
+    }
+    refresh();
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
-  return label;
+  return hours;
 }
 
 /* ─── SCHEDULE data ──────────────────────────────────────────────────────── */
@@ -735,8 +744,7 @@ export default function Home() {
   const offerShown = useRef(false);
   const [showPopup, setShowPopup] = useState(false);
   const offerRef = useRef<HTMLDialogElement>(null);
-  const dailyLabel = useDailyLabel();
-  const gymStatus = useGymStatus();
+  const { dailyLabel, gymStatus } = useGymHours();
 
   useEffect(() => {
     if (mobileMenuOpen || offerShown.current) return;
