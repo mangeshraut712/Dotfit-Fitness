@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, type KeyboardEvent } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef, type FocusEvent, type KeyboardEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -20,6 +20,19 @@ type Status = typeof STATUSES[number];
 // A quick save can finish while Enter is still held down.
 function preventStatusRepeat(event: KeyboardEvent<HTMLButtonElement>) {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
+}
+
+// The mobile card and desktop table render separate buttons for each lead.
+function followStatusLayout(event: FocusEvent<HTMLButtonElement>) {
+  const button = event.currentTarget;
+  if (event.relatedTarget || !button.isConnected || button.getClientRects().length) return;
+  const controls = document.querySelectorAll<HTMLButtonElement>('[data-lead-status]');
+  for (const control of controls) {
+    if (control.dataset.leadStatus === button.dataset.leadStatus && control.getClientRects().length) {
+      control.focus();
+      return;
+    }
+  }
 }
 
 const STATUS_STYLES: Record<Status, string> = {
@@ -212,6 +225,14 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("All");
   const activeStatusFilter = useRef<HTMLButtonElement>(null);
+  // A background refresh can remove the focused lead without a local click.
+  // React runs this stable ref cleanup before detaching the button.
+  const trackStatusButton = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    return () => {
+      if (document.activeElement === button) activeStatusFilter.current?.focus();
+    };
+  }, []);
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [sortAsc, setSortAsc] = useState(false);
@@ -373,11 +394,11 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
           </button>
           <button
             onClick={() => exportCSV(filtered, statusOverrides)}
-            disabled={!filtered.length}
+            disabled={!filtered.length || updatingIds.size > 0}
             className="flex items-center gap-1.5 text-xs font-black text-white bg-primary hover:bg-primary/90 transition-colors px-4 py-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Download className="w-3.5 h-3.5" />
-            Export CSV
+            {updatingIds.size > 0 ? "Export CSV (saving…)" : "Export CSV"}
           </button>
           <button
             onClick={onLogout}
@@ -567,6 +588,9 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                         </td>
                         <td className="px-4 py-3">
                           <button
+                            ref={trackStatusButton}
+                            data-lead-status={c.id}
+                            onBlur={followStatusLayout}
                             onKeyDown={preventStatusRepeat}
                             onClick={(event) => void cycleStatus(c, event.detail === 0)}
                             aria-disabled={isUpdating}
@@ -619,6 +643,9 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
+                          ref={trackStatusButton}
+                          data-lead-status={c.id}
+                          onBlur={followStatusLayout}
                           onKeyDown={preventStatusRepeat}
                           onClick={(event) => void cycleStatus(c, event.detail === 0)}
                           aria-disabled={isUpdating}
