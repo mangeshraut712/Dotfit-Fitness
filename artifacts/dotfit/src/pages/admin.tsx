@@ -365,6 +365,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     else { setSortKey(key); setSortAsc(true); }
   }
 
+  const sortDirection = sortAsc ? "ascending" : "descending";
   const SortIcon = ({ col }: { col: SortKey }) =>
     sortKey === col ? (
       sortAsc ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />
@@ -545,6 +546,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                     {(["id", "name", "phone", "email", "plan"] as SortKey[]).map((col) => (
                       <th
                         key={col}
+                        aria-sort={sortKey === col ? sortDirection : undefined}
                         className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest"
                       >
                         <button
@@ -557,7 +559,10 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       </th>
                     ))}
                     <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest">Status</th>
-                    <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest">
+                    <th
+                      aria-sort={sortKey === "createdAt" ? sortDirection : undefined}
+                      className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest"
+                    >
                       <button
                         type="button"
                         onClick={() => handleSort("createdAt")}
