@@ -167,6 +167,7 @@ export default function ChatWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const openingRef = useRef<{ empty?: StoredChat } | null>(null);
   const clearEpochRef = useRef(0);
   // Parent updates such as closing the menu must not re-read browser storage.
   const [{ pendingQueue, localOnly }, setStorage] = useState(() => {
@@ -346,17 +347,21 @@ export default function ChatWidget() {
   }
 
   async function startNewConversation() {
-    const clearEpoch = clearEpochRef.current;
+    const opening: { empty?: StoredChat } = {};
+    openingRef.current = opening;
     try {
       const created = await createConversation("Dotfit Coaching Session");
-      if (clearEpoch !== clearEpochRef.current) {
+      if (openingRef.current !== opening) {
         void discardConversation(created.id, created.token);
         return;
       }
+      opening.empty = { id: created.id, token: created.token };
       rememberChat(created.id, created.token);
       setOfflineMode(false);
     } catch {
-      if (clearEpoch === clearEpochRef.current) setOfflineMode(true);
+      if (openingRef.current === opening) setOfflineMode(true);
+    } finally {
+      if (openingRef.current === opening) openingRef.current = null;
     }
   }
 
@@ -404,6 +409,7 @@ export default function ChatWidget() {
 
     // A first send may need a conversation before the stream can start.
     setStreaming(true);
+    const opening = openingRef.current;
     let activeConvId = convId;
     let activeToken = convToken;
     if (!activeConvId || !activeToken) {
@@ -465,6 +471,17 @@ export default function ChatWidget() {
         throw new Error("Stream failed");
       }
 
+      if (ctrl.signal.aborted) return;
+      // A quick send can create a session while the empty welcome session is pending.
+      // Keep the welcome session as a fallback only until the send is accepted.
+      if (opening) {
+        if (openingRef.current === opening) openingRef.current = null;
+        if (opening.empty && opening.empty.id !== activeConvId) {
+          rememberChat(activeConvId, activeToken);
+          void discardConversation(opening.empty.id, opening.empty.token);
+        }
+        setOfflineMode(false);
+      }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -537,6 +554,7 @@ export default function ChatWidget() {
     const activeToken = convToken;
     let storedSession: StoredChat | null;
     clearEpochRef.current += 1;
+    openingRef.current = null;
     abortRef.current?.abort();
     setMessages([]);
     setInput("");
