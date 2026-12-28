@@ -50,9 +50,9 @@ for (const outcome of ["online", "offline"]) {
       await input.press("Enter");
       await expect.poll(() => creations).toBe(2);
       await page.keyboard.press("Enter");
-      const locked = (await input.isDisabled()) && (await send.isDisabled());
+      const locked = !(await input.isEditable()) && (await send.isDisabled());
       release();
-      await expect(input).toBeEnabled();
+      await expect(input).toBeEditable();
       await expect(
         dialog.getByText(prompt, { exact: true }).first(),
       ).toBeVisible();
