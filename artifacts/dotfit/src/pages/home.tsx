@@ -237,7 +237,7 @@ function StatBox({
 
 /* ─── BMI Calculator ─────────────────────────────────────────────────────── */
 function BmiCalculator({ onBook, bookingDisabled }: {
-  onBook: (plan: string) => void;
+  onBook: (plan: string, keyboardJump: boolean) => void;
   bookingDisabled: boolean;
 }) {
   const [weight, setWeight] = useState("");
@@ -516,7 +516,7 @@ function BmiCalculator({ onBook, bookingDisabled }: {
                 </div>
                 <button
                   disabled={bookingDisabled}
-                  onClick={() => onBook(result.plan)}
+                  onClick={(event) => onBook(result.plan, event.detail === 0)}
                   className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs flex items-center justify-center gap-2 transition-colors"
                 >
                   Book Free Trial <ArrowRight className="w-4 h-4" />
@@ -949,11 +949,11 @@ export default function Home() {
     Contact: "contact",
   } as const;
 
-  const bookPlan = (plan: string) => {
+  const bookPlan = (plan: string, keyboardJump = false) => {
     setFormDone(false);
     form.setValue("plan", plan);
     setHandoffUrl(null);
-    scrollTo("contact");
+    scrollTo("contact", keyboardJump);
   };
 
   /* ─── RENDER ──────────────────────────────────────────────────────────── */
@@ -991,7 +991,7 @@ export default function Home() {
         {dailyLabel} &nbsp;|&nbsp;
         <button
           disabled={isSubmitting}
-          onClick={() => bookPlan("Free Trial")}
+          onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
           className="underline underline-offset-2 hover:no-underline"
         >
           Book Free Trial →
@@ -1052,7 +1052,7 @@ export default function Home() {
             </div>
             <Button
               disabled={isSubmitting}
-              onClick={() => bookPlan("Free Trial")}
+              onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
               className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-9 px-5 shadow-md shadow-primary/20"
             >
               Free Trial
@@ -1226,7 +1226,7 @@ export default function Home() {
       {/* ── Desktop floating "Book Trial" left side tab ─────────────────── */}
       <button
         disabled={isSubmitting}
-        onClick={() => bookPlan("Free Trial")}
+        onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
         className="fixed left-0 top-1/2 z-50 hidden lg:flex items-center gap-2 bg-primary text-white font-black uppercase tracking-widest text-[11px] px-3 py-4 shadow-xl shadow-primary/30 hover:bg-primary/90 transition-colors"
         style={{
           writingMode: "vertical-rl",
@@ -1255,7 +1255,7 @@ export default function Home() {
         </a>
         <button
           disabled={isSubmitting}
-          onClick={() => bookPlan("Free Trial")}
+          onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
           className="flex-1 h-14 bg-primary text-white flex items-center justify-center gap-2 font-black uppercase tracking-widest text-xs"
         >
           <CalendarCheck className="w-4 h-4" /> Book Trial
@@ -1333,7 +1333,7 @@ export default function Home() {
             >
               <Button
                 disabled={isSubmitting}
-                onClick={() => bookPlan("Free Trial")}
+                onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
                 size="lg"
                 className="h-14 px-10 bg-primary hover:bg-primary/90 text-white rounded-none text-sm uppercase tracking-widest font-black group shadow-xl shadow-primary/30"
               >
@@ -2177,7 +2177,7 @@ export default function Home() {
                 </div>
                 <Button
                   disabled={isSubmitting}
-                  onClick={() => bookPlan(plan.duration)}
+                  onClick={(event) => bookPlan(plan.duration, event.detail === 0)}
                   className={`w-full rounded-none uppercase tracking-widest font-black h-12 transition-all ${plan.popular ? "bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20" : "bg-gray-900 hover:bg-gray-800 text-white"}`}
                 >
                   Select Plan
@@ -2303,7 +2303,7 @@ export default function Home() {
             </a>
             <button
               disabled={isSubmitting}
-              onClick={() => bookPlan("Free Trial")}
+              onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
               className="inline-flex items-center justify-center gap-2 h-12 px-7 border-2 border-gray-200 hover:border-primary text-gray-700 hover:text-primary font-black uppercase tracking-widest text-xs transition-colors"
             >
               Book Free Trial
@@ -2326,7 +2326,7 @@ export default function Home() {
             </div>
             <button
               disabled={isSubmitting}
-              onClick={() => bookPlan("1 Year")}
+              onClick={(event) => bookPlan("1 Year", event.detail === 0)}
               className="shrink-0 h-10 px-7 bg-primary hover:bg-primary/90 text-white font-black uppercase tracking-widest text-xs transition-colors"
             >
               Claim Your Spot →
@@ -3007,7 +3007,7 @@ export default function Home() {
                 </div>
                 <button
                   disabled={isSubmitting}
-                  onClick={() => bookPlan(g.plan)}
+                  onClick={(event) => bookPlan(g.plan, event.detail === 0)}
                   className="inline-flex items-center gap-2 text-primary font-black uppercase tracking-widest text-xs hover:gap-3 transition-all mt-auto"
                 >
                   {g.cta} <ChevronRight className="w-3 h-3" />
@@ -3141,7 +3141,7 @@ export default function Home() {
               </a>
               <Button
                 disabled={isSubmitting}
-                onClick={() => bookPlan("Free Trial")}
+                onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
                 className="bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-bold text-xs h-12 px-6 shadow-md shadow-primary/20"
               >
                 Book Free Trial
@@ -3335,7 +3335,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <button
                 disabled={isSubmitting}
-                onClick={() => bookPlan("Free Trial")}
+                onClick={(event) => bookPlan("Free Trial", event.detail === 0)}
                 className="h-16 px-12 bg-gray-950 hover:bg-gray-900 text-white font-black uppercase tracking-widest text-sm transition-colors shadow-2xl"
               >
                 Book Your Free Trial
