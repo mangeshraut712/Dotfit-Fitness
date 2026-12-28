@@ -257,10 +257,17 @@ export default function ChatWidget() {
     const handleScroll = () => {
       setShowScrollBtn(el.scrollHeight - el.scrollTop - el.clientHeight > 80);
     };
+    // A reply can replace the typing indicator without changing the count
+    // or triggering a scroll event. Recheck when the stream finishes.
     handleScroll();
     el.addEventListener("scroll", handleScroll, { passive: true });
-    return () => el.removeEventListener("scroll", handleScroll);
-  }, [open, messages.length]);
+    const observer = new ResizeObserver(handleScroll);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", handleScroll);
+    };
+  }, [open, messages.length, streaming]);
 
   useEffect(() => {
     if (!open) return;
