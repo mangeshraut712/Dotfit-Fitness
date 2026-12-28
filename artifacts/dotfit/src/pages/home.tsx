@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   motion,
   useScroll,
@@ -532,47 +532,48 @@ function BmiCalculator({ onBook, bookingDisabled }: {
 
 /* ─── Offer Popup ────────────────────────────────────────────────────────── */
 function OfferPopup({
+  dialogRef,
   onClose,
   onBook,
   bookingDisabled,
 }: {
+  dialogRef: React.RefObject<HTMLDialogElement | null>;
   onClose: () => void;
   onBook: () => void;
   bookingDisabled: boolean;
 }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, [dialogRef]);
 
   return (
-    <motion.div
+    <motion.dialog
+      ref={dialogRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="offer-title"
-      className="fixed inset-0 z-[200] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        // Let the native dialog dismiss itself without closing the panel behind it.
+        if (event.key === "Escape") event.stopPropagation();
       }}
+      className="fixed inset-0 m-0 open:flex h-dvh max-h-none w-full max-w-none flex-col items-center overflow-y-auto overscroll-contain bg-black/75 p-4 backdrop-blur-sm backdrop:bg-transparent"
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose();
+      }}
+      onClick={() => dialogRef.current?.close()}
     >
       <motion.div
         initial={{ scale: 0.92, y: 24 }}
         animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.92, y: 24 }}
         transition={{ type: "spring", stiffness: 320, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative bg-white max-w-sm w-full"
+        className="relative my-auto w-full max-w-sm shrink-0 bg-white"
       >
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => dialogRef.current?.close()}
           aria-label="Close special offer"
           className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center text-gray-600 hover:text-gray-700 hover:bg-gray-100 transition-colors"
         >
@@ -619,14 +620,14 @@ function OfferPopup({
             Book My Free Trial <ArrowRight className="w-4 h-4" />
           </button>
           <button
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             className="w-full text-xs text-gray-600 hover:text-gray-900 font-medium transition-colors py-1"
           >
             No thanks
           </button>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.dialog>
   );
 }
 
@@ -733,6 +734,7 @@ export default function Home() {
   const offerRemainingMs = useRef(20_000);
   const offerShown = useRef(false);
   const [showPopup, setShowPopup] = useState(false);
+  const offerRef = useRef<HTMLDialogElement>(null);
   const dailyLabel = useDailyLabel();
   const gymStatus = useGymStatus();
 
@@ -955,9 +957,11 @@ export default function Home() {
             bookingDisabled={isSubmitting}
             onClose={() => setShowPopup(false)}
             onBook={() => {
-              setShowPopup(false);
+              offerRef.current?.close();
               bookPlan("Free Trial");
+              document.querySelector<HTMLElement>("#contact h2")?.focus({ preventScroll: true });
             }}
+            dialogRef={offerRef}
           />
         )}
       </AnimatePresence>
