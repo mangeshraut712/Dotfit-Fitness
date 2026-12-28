@@ -216,6 +216,11 @@ export default function ChatWidget() {
     return p;
   }, [pendingQueue, persistPendingQueue]);
 
+  useEffect(() => {
+    // Send and Clear reset the controlled value without firing a DOM input event.
+    if (!input && inputRef.current) inputRef.current.style.height = "auto";
+  }, [input]);
+
   const scrollToBottom = useCallback((behavior: ScrollBehavior = "smooth") => {
     messagesEndRef.current?.scrollIntoView({ behavior });
   }, []);
@@ -725,7 +730,7 @@ export default function ChatWidget() {
                     </div>
                   )}
                   <div
-                    className={`max-w-[78%] px-3 py-2.5 rounded-2xl ${
+                    className={`max-w-[78%] [overflow-wrap:anywhere] px-3 py-2.5 rounded-2xl ${
                       msg.role === "user"
                         ? "bg-primary text-white rounded-tr-sm"
                         : "bg-gray-800 text-gray-100 rounded-tl-sm border border-white/5"
