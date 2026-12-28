@@ -1,3 +1,5 @@
+import { ListContactsResponseItem, normalizeContactMessage } from "@workspace/api-zod";
+
 export type ContactHandoff = {
   name: string;
   phone: string;
@@ -5,6 +7,17 @@ export type ContactHandoff = {
   plan: string;
   message?: string | null;
 };
+
+/** POST /contacts returns the same saved row as the lead list. */
+export function confirmsContact(body: unknown, submitted: ContactHandoff): boolean {
+  const receipt = ListContactsResponseItem.safeParse(body);
+  if (!receipt.success) return false;
+  const saved = receipt.data;
+  return Number.isInteger(saved.id) && saved.id > 0 &&
+    saved.name === submitted.name && saved.email === submitted.email &&
+    saved.phone === submitted.phone && saved.plan === submitted.plan &&
+    normalizeContactMessage(saved.message) === normalizeContactMessage(submitted.message);
+}
 
 const WHATSAPP_NUMBER = "919527237213";
 

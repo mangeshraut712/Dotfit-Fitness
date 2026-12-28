@@ -1,4 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Route } from "@playwright/test";
+
+function savedContact(route: Route) {
+  return {
+    ...route.request().postDataJSON(),
+    id: 1, status: "New", createdAt: "2026-01-01T12:00:00Z",
+  };
+}
 
 for (const plan of ["3 Months", "Free Trial"]) {
   test(`a saved ${plan} request keeps its plan through follow-up`, async ({ page }) => {
@@ -6,7 +13,7 @@ for (const plan of ["3 Months", "Free Trial"]) {
     await page.route("**/api/contacts", async (route) => {
       if (route.request().method() !== "POST") return route.fallback();
       submissions.push(route.request().postDataJSON().plan);
-      await route.fulfill({ status: 201, json: { success: true } });
+      await route.fulfill({ status: 201, json: savedContact(route) });
     });
     await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
     await page.goto("/");
@@ -84,7 +91,7 @@ for (const status of [201, 503]) {
       if (route.request().method() !== "POST") return route.fallback();
       submissions.push(route.request().postDataJSON().plan);
       await pending;
-      await route.fulfill({ status, json: status === 201 ? { success: true } : {} });
+      await route.fulfill({ status, json: status === 201 ? savedContact(route) : {} });
     });
     await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
     await page.goto("/");
@@ -143,7 +150,7 @@ for (const movedAway of [false, true]) {
     const pending = new Promise<void>((resolve) => { release = resolve; });
     await page.route("**/api/contacts", async (route) => {
       await pending;
-      await route.fulfill({ status: 201, json: { success: true } });
+      await route.fulfill({ status: 201, json: savedContact(route) });
     });
     await page.goto("/");
     const contact = page.locator("#contact");

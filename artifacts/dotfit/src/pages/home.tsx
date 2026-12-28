@@ -67,7 +67,7 @@ import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
 import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
-import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "@/lib/contact-handoff";
+import { contactApiErrorMessage, confirmsContact, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "@/lib/contact-handoff";
 import { getDailyBanner, getGymStatus } from "@/lib/gym-hours";
 import { applyPageMeta, HOME_PAGE_META } from "@/lib/page-meta";
 import { BASE_URL, assetUrl, pageUrl } from "@/lib/paths";
@@ -895,7 +895,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
       });
-      if (res.ok) {
+      const body: unknown = await res.json().catch(() => null);
+      if (res.status === 201 && confirmsContact(body, values)) {
         setHandoffUrl(null);
         prepareResult();
         setSubmittedName(values.name.split(" ")[0]);
@@ -904,7 +905,7 @@ export default function Home() {
         form.reset();
         return;
       }
-      const message = contactApiErrorMessage(await res.json().catch(() => null));
+      const message = contactApiErrorMessage(body);
       if (!message) {
         prepareResult();
         setHandoffUrl(whatsappHandoffUrl(values));
@@ -3526,7 +3527,7 @@ export default function Home() {
                   Send this on WhatsApp
                 </h3>
                 <p className="text-gray-600 text-sm font-medium mb-6">
-                  This website could not save the request. WhatsApp still delivers the same details to the gym.
+                  We could not confirm your request. You can send the same details to the gym on WhatsApp.
                 </p>
                 <a
                   href={handoffUrl}
