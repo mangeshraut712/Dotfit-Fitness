@@ -12,13 +12,22 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1360, height: 800 
     await page.goto("/guide");
     const title = page.locator("main h2").first();
     await expect(title).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const level of [2, 1]) {
       await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
       const button = page.getByRole("button", { name: `Level ${level}`, exact: true });
       await expect(button).toBeInViewport();
+      // A hidden phase row should move just far enough to clear the sticky bar.
+      const top = await title.evaluate(el => el.previousElementSibling!.getBoundingClientRect().top);
+      const barBottom = await button.evaluate(el => el.closest(".sticky")!.getBoundingClientRect().bottom);
+      const target = await page.evaluate(() => window.scrollY) + Math.min(0, top - barBottom);
       if (level === 2) await button.click();
       else await button.press("Enter");
       await expect(button).toHaveAttribute("aria-pressed", "true");
+      const scroll = await page.evaluate(() => ({
+        y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight,
+      }));
+      expect(Math.abs(scroll.y - Math.min(target, scroll.max))).toBeLessThanOrEqual(1);
       await expect(title).toBeInViewport({ ratio: 1 });
       expect((await title.boundingBox())!.y).toBeGreaterThan(await button.evaluate(el => el.getBoundingClientRect().bottom));
     }
