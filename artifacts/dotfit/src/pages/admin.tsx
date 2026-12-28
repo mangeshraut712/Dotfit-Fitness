@@ -206,11 +206,13 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("All");
+  const activeStatusFilter = useRef<HTMLButtonElement>(null);
   const [statusFilter, setStatusFilter] = useState("All");
   const [sortKey, setSortKey] = useState<SortKey>("createdAt");
   const [sortAsc, setSortAsc] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [statusOverrides, setStatusOverrides] = useState<Record<number, Status>>({});
+  const [unconfirmed, setUnconfirmed] = useState<Set<number>>(new Set());
   const [updatingIds, setUpdatingIds] = useState<Set<number>>(new Set());
 
   const { data: contacts = [], isLoading, isError, refetch, isFetching } = useQuery<Contact[]>({
@@ -228,25 +230,35 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     setStatusOverrides({});
   }, [adminKey]);
 
-  async function cycleStatus(c: Contact) {
+  async function cycleStatus(c: Contact, keyboard: boolean) {
+    if (updatingIds.has(c.id)) return;
+    // Filtering removes the row immediately. Move focus before it disappears.
+    if (keyboard && statusFilter !== "All") activeStatusFilter.current?.focus();
     const curr = resolveStatus(c, statusOverrides);
     const idx = STATUSES.indexOf(curr);
     const next = STATUSES[(idx + 1) % STATUSES.length];
     setStatusOverrides((prev) => ({ ...prev, [c.id]: next }));
     setUpdatingIds((prev) => new Set(prev).add(c.id));
+    setUnconfirmed((prev) => {
+      if (!prev.has(c.id)) return prev;
+      const remaining = new Set(prev);
+      remaining.delete(c.id);
+      return remaining;
+    });
     try {
       const res = await apiFetch(`/api/contacts/${c.id}/status`, adminKey, {
         method: "PATCH",
         body: JSON.stringify({ status: next }),
       });
-      if (res.ok) {
-        const updated = await res.json() as Contact;
-        queryClient.setQueryData<Contact[]>(["contacts", adminKey], (old) =>
-          old ? old.map((x) => (x.id === updated.id ? updated : x)) : old
-        );
-      }
+      if (!res.ok) throw new Error("Status update failed");
+      const updated = await res.json() as Contact;
+      // A refresh started before the save can still return the previous status.
+      await queryClient.cancelQueries({ queryKey: ["contacts", adminKey], exact: true });
+      queryClient.setQueryData<Contact[]>(["contacts", adminKey], (old) =>
+        old ? old.map((x) => (x.id === updated.id ? updated : x)) : old
+      );
     } catch {
-      // Keep the cached contact when the update cannot be confirmed.
+      setUnconfirmed((prev) => new Set(prev).add(c.id));
     } finally {
       // An optimistic status must never mask later refreshes.
       setStatusOverrides((prev) => {
@@ -261,6 +273,12 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
       });
     }
   }
+
+  const statusAlert = (id: number) => unconfirmed.has(id) && (
+    <p role="alert" className="mt-1 text-xs font-medium text-red-700">
+      Status change unconfirmed. Refresh before retrying.
+    </p>
+  );
 
   const plans = useMemo(() => {
     const set = new Set(contacts.map((c) => c.plan));
@@ -416,6 +434,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
             <button
               key={s}
               type="button"
+              ref={statusFilter === s ? activeStatusFilter : undefined}
               aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
               className={`text-xs font-black uppercase tracking-widest px-3 py-1.5 transition-colors border ${
@@ -531,8 +550,8 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                         </td>
                         <td className="px-4 py-3">
                           <button
-                            onClick={() => void cycleStatus(c)}
-                            disabled={isUpdating}
+                            onClick={(event) => void cycleStatus(c, event.detail === 0)}
+                            aria-disabled={isUpdating}
                             aria-label={`Lead status is ${status}. Activate to change it.`}
                             className={`flex items-center gap-1.5 text-xs font-black uppercase tracking-wide px-2.5 py-1 rounded-sm transition-all hover:opacity-80 ${STATUS_STYLES[status]} ${isUpdating ? "opacity-50 cursor-wait" : "cursor-pointer"}`}
                           >
@@ -542,6 +561,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                             }
                             {status}
                           </button>
+                          {statusAlert(c.id)}
                         </td>
                         <td className="px-4 py-3 text-gray-600 text-xs font-medium whitespace-nowrap" title={formatDate(c.createdAt)}>
                           <div>{timeAgo(c.createdAt)}</div>
@@ -581,8 +601,8 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => void cycleStatus(c)}
-                          disabled={isUpdating}
+                          onClick={(event) => void cycleStatus(c, event.detail === 0)}
+                          aria-disabled={isUpdating}
                           aria-label={`Lead status is ${status}. Activate to change it.`}
                           className={`flex items-center gap-1 text-xs font-black uppercase tracking-wide px-2 py-0.5 rounded-sm ${STATUS_STYLES[status]}`}>
                           {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <div className={`w-1.5 h-1.5 rounded-full ${STATUS_DOTS[status]}`} />}
@@ -591,6 +611,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                         <span className={`text-xs font-black uppercase tracking-wide px-2 py-0.5 ${planColor(c.plan)}`}>{c.plan}</span>
                       </div>
                     </div>
+                    {statusAlert(c.id)}
                     <div className="flex flex-col gap-1 text-sm">
                       <a href={`tel:${c.phone}`} className="flex items-center gap-2 text-gray-600 font-medium">
                         <Phone className="w-3.5 h-3.5 text-primary" />{c.phone}
