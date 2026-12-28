@@ -15,8 +15,10 @@ test("clearing lead search returns the keyboard to the search field", async ({ p
   await page.getByRole("button", { name: "Unlock Dashboard" }).click();
   const search = page.getByRole("textbox", { name: "Search leads" });
   await search.fill("unmatched");
-  await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
-  await expect.soft(page.locator(":focus")).toHaveAccessibleName("Clear lead search");
+  // macOS WebKit needs Option+Tab to include buttons, as in desktop-navigation.
+  const allControls = browserName === "webkit" && process.platform === "darwin";
+  await page.keyboard.press(allControls ? "Alt+Tab" : "Tab");
+  await expect(page.getByRole("button", { name: "Clear lead search" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
