@@ -549,7 +549,7 @@ export default function GuidePage() {
               Level {n}
             </button>
           ))}
-          <a href={`${import.meta.env.BASE_URL}#contact`} className="ml-auto shrink-0 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-950 text-white">
+          <a href={`${import.meta.env.BASE_URL}?trial=free#contact`} className="ml-auto shrink-0 px-4 py-2 text-xs font-black uppercase tracking-widest bg-gray-950 text-white">
             Start Free Trial
           </a>
         </div>

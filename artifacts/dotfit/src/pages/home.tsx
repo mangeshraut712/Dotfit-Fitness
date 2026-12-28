@@ -832,7 +832,11 @@ export default function Home() {
 
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactSubmissionSchema) as Resolver<ContactFormValues>,
-    defaultValues: { name: "", phone: "", email: "", plan: "", message: "" },
+    defaultValues: {
+      name: "", phone: "", email: "", message: "",
+      plan: window.location.hash === "#contact" && new URLSearchParams(window.location.search).get("trial") === "free"
+        ? "Free Trial" : "",
+    },
   });
 
   const { isSubmitting } = form.formState;
