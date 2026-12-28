@@ -167,6 +167,8 @@ export default function ChatWidget() {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const pendingOpeningSend = useRef<{ opening: { empty?: StoredChat }; sent: StoredChat } | null>(null);
+  const openingRef = useRef<{ empty?: StoredChat } | null>(null);
   const clearEpochRef = useRef(0);
   // Parent updates such as closing the menu must not re-read browser storage.
   const [{ pendingQueue, localOnly }, setStorage] = useState(() => {
@@ -346,17 +348,21 @@ export default function ChatWidget() {
   }
 
   async function startNewConversation() {
-    const clearEpoch = clearEpochRef.current;
+    const opening: { empty?: StoredChat } = {};
+    openingRef.current = opening;
     try {
       const created = await createConversation("Dotfit Coaching Session");
-      if (clearEpoch !== clearEpochRef.current) {
+      if (openingRef.current !== opening) {
         void discardConversation(created.id, created.token);
         return;
       }
+      opening.empty = { id: created.id, token: created.token };
       rememberChat(created.id, created.token);
       setOfflineMode(false);
     } catch {
-      if (clearEpoch === clearEpochRef.current) setOfflineMode(true);
+      if (openingRef.current === opening) setOfflineMode(true);
+    } finally {
+      if (openingRef.current === opening) openingRef.current = null;
     }
   }
 
@@ -404,6 +410,7 @@ export default function ChatWidget() {
 
     // A first send may need a conversation before the stream can start.
     setStreaming(true);
+    const opening = openingRef.current;
     let activeConvId = convId;
     let activeToken = convToken;
     if (!activeConvId || !activeToken) {
@@ -435,6 +442,26 @@ export default function ChatWidget() {
 
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    // During initialization either creation can replace the stored session.
+    // Clear must still remove both until the server accepts the message.
+    const pending = opening ? {
+      opening,
+      sent: { id: activeConvId, token: activeToken },
+    } : null;
+    pendingOpeningSend.current = pending;
+
+    // A transient failure still belongs to the conversation we sent to.
+    // Retire the empty welcome conversation before a retry or Clear.
+    function keepSentConversation() {
+      if (!pending || pendingOpeningSend.current !== pending) return;
+      pendingOpeningSend.current = null;
+      const { opening, sent } = pending;
+      if (openingRef.current === opening) openingRef.current = null;
+      if (opening.empty && opening.empty.id !== sent.id) {
+        rememberChat(sent.id, sent.token);
+        void discardConversation(opening.empty.id, opening.empty.token);
+      }
+    }
 
     try {
       const res = await fetch(
@@ -454,17 +481,24 @@ export default function ChatWidget() {
         // A rejected/deleted conversation cannot recover by retrying its ID.
         // Leave transient failures attached to the existing session.
         if ((res.status === 401 || res.status === 404) && !ctrl.signal.aborted) {
+          if (pendingOpeningSend.current === pending) pendingOpeningSend.current = null;
           setConversation((current) =>
             current?.id === activeConvId && current.token === activeToken ? null : current
           );
           const stored = parseStoredChat(sessionStorage.getItem(STORAGE_KEY));
           if (stored?.id === activeConvId && stored.token === activeToken) {
-            sessionStorage.removeItem(STORAGE_KEY);
+            // The rejected session may have replaced an earlier, valid welcome.
+            const welcome = pending?.opening.empty;
+            if (welcome && welcome.id !== activeConvId) rememberChat(welcome.id, welcome.token);
+            else sessionStorage.removeItem(STORAGE_KEY);
           }
         }
         throw new Error("Stream failed");
       }
 
+      if (ctrl.signal.aborted) return;
+      keepSentConversation();
+      if (opening) setOfflineMode(false);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -524,6 +558,8 @@ export default function ChatWidget() {
         showOfflineReply(text);
       }
       setStreaming(false);
+    } finally {
+      if (!ctrl.signal.aborted) keepSentConversation();
     }
   }
 
@@ -537,6 +573,7 @@ export default function ChatWidget() {
     const activeToken = convToken;
     let storedSession: StoredChat | null;
     clearEpochRef.current += 1;
+    openingRef.current = null;
     abortRef.current?.abort();
     setMessages([]);
     setInput("");
@@ -556,6 +593,13 @@ export default function ChatWidget() {
     setClearBlocked(false);
     setConversation(null);
     setClearNotice(null);
+    const pending = pendingOpeningSend.current;
+    pendingOpeningSend.current = null;
+    if (pending) {
+      pendingQueue.enqueue(pending.sent.id, pending.sent.token);
+      const empty = pending.opening.empty;
+      if (empty) pendingQueue.enqueue(empty.id, empty.token);
+    }
     if (activeConvId && activeToken) {
       pendingQueue.enqueue(activeConvId, activeToken);
     }
