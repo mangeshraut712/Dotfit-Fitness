@@ -223,7 +223,8 @@ export default function ChatWidget() {
     const fitDraft = () => {
       el.style.height = "auto";
       if (input && el.scrollHeight > el.clientHeight) {
-        el.style.height = `${Math.min(el.scrollHeight + el.offsetHeight - el.clientHeight, 112)}px`;
+        // Include the border in the requested height. CSS max-h-28 caps it.
+        el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
       }
     };
     fitDraft();
