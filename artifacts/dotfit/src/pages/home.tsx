@@ -247,6 +247,21 @@ function BmiCalculator({ onBook, bookingDisabled }: {
   const [result, setResult] = useState<BmiResult | null>(null);
   const [error, setError] = useState("");
 
+  const resultHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const heading = resultHeading.current;
+    if (!result || !heading) return;
+    heading.focus({ preventScroll: true });
+    // Let the browser finish scrolling the submitted field before centering the result.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === heading) {
+        heading.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [result]);
+
   const clearCalculation = () => {
     setResult(null);
     setError("");
@@ -271,7 +286,7 @@ function BmiCalculator({ onBook, bookingDisabled }: {
   const bmiPercent = result ? bmiScalePercent(result.bmi) : 0;
 
   return (
-    <div className="bg-white border-2 border-gray-100 p-8 md:p-12">
+    <div className="bg-white border-2 border-gray-100 p-[min(5vw,2rem)] md:p-12">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
         <div>
           <span className="text-primary font-black text-xs uppercase tracking-widest">
@@ -427,13 +442,13 @@ function BmiCalculator({ onBook, bookingDisabled }: {
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="space-y-3"
+              className="space-y-3 [overflow-wrap:anywhere]"
             >
-              <div className="border-2 border-primary/30 bg-[#f8fbf3] p-6">
-                <div className="flex items-end gap-3 mb-1">
-                  <div className="text-6xl font-display font-black text-gray-900">
-                    {result.bmi}
-                  </div>
+              <div className="border-2 border-primary/30 bg-[#f8fbf3] p-[min(4vw,1.5rem)]">
+                <div className="flex flex-wrap items-end gap-3 mb-1">
+                  <h3 ref={resultHeading} tabIndex={-1} className="text-6xl font-display font-black text-gray-900">
+                    <span className="sr-only">BMI result: </span>{result.bmi}
+                  </h3>
                   <div
                     className={`text-lg font-display font-black uppercase tracking-wider pb-1 ${result.color}`}
                   >
@@ -445,7 +460,7 @@ function BmiCalculator({ onBook, bookingDisabled }: {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
                 <div className="bg-white border-2 border-gray-100 p-4">
                   <div className="text-[10px] font-black uppercase tracking-widest text-gray-600 mb-1">
                     Ideal Weight Range
