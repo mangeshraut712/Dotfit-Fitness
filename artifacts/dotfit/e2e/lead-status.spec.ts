@@ -27,10 +27,15 @@ for (const outcome of ["server error", "network error", "success"]) {
     await status("New").click();
     await expect(status(outcome === "success" ? "Contacted" : "New")).toBeEnabled();
 
+    const warning = page.getByRole("alert").filter({ hasText: "Status change unconfirmed" });
+    if (outcome !== "success") await expect(warning).toBeVisible();
+
     // A different staff member converts the lead before the next refresh.
     lead.status = "Converted";
     await page.getByRole("button", { name: "Refresh" }).click();
     await expect(status("Converted")).toBeVisible();
+
+    await expect(warning).toHaveCount(0);
 
     // Filter the refreshed row without cycling its status again.
     await page.getByRole("button", { name: "New", exact: true }).click();
