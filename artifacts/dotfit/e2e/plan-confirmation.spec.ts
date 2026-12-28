@@ -7,7 +7,7 @@ function savedContact(route: Route) {
   };
 }
 
-for (const plan of ["3 Months", "Free Trial"]) {
+for (const plan of ["3 Months", "Free Trial", "7-Day Trial", "Single Session"]) {
   test(`a saved ${plan} request keeps its plan through follow-up`, async ({ page }) => {
     const submissions: string[] = [];
     await page.route("**/api/contacts", async (route) => {
