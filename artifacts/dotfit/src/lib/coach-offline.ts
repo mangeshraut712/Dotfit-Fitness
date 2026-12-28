@@ -1,3 +1,5 @@
+import { MEMBER_HOURS } from "./gym-hours";
+
 const OFFLINE_KNOWLEDGE = {
   identity:
     "I'm Dotfit AI Coach — your gym-side fitness assistant for training, nutrition, equipment selection, and safe progress.",
@@ -27,8 +29,15 @@ export function getOfflineReply(userText: string): string {
     /\btransfer\s+(?:fees?|(?:(?:my|a|the)\s+)?membership)\b/.test(text) ||
     /\bmembership\s+transfers?\b/.test(text) ||
     /\breferral\s+(?:rewards?|program(?:me)?|benefits?|bonus)\b/.test(text);
+  const asksHours =
+    /\b(?:opening|closing|business|operating|gym|sunday|weekend) hours?\b/.test(text) ||
+    /\b(?:gym|dotfit|are you) (?:opens?|closes?|closed)\b/.test(text) ||
+    /\b(?:when|what time) (?:do|does|is) (?:the gym|dotfit|it|you) (?:open|close)\b/.test(text);
+  if (asksHours && !membershipPolicy) {
+    return `${OFFLINE_KNOWLEDGE.identity}\n\nRegular member hours in Baner, Pune\n${MEMBER_HOURS}\n\nCheck the website contact section for holiday closures.`;
+  }
   if (membershipPolicy || text.includes("dotfit") || text.includes("gym timing") || text.includes("timings")) {
-    return `${OFFLINE_KNOWLEDGE.identity}\n\n${OFFLINE_KNOWLEDGE.gym}\n${OFFLINE_KNOWLEDGE.amenities}\n${OFFLINE_KNOWLEDGE.policies}\n${OFFLINE_KNOWLEDGE.classes}\n${OFFLINE_KNOWLEDGE.staff}\n\nFor exact membership, timing, or location details, the website contact section is the safest source.`;
+    return `${OFFLINE_KNOWLEDGE.identity}\n\n${OFFLINE_KNOWLEDGE.gym}\n${OFFLINE_KNOWLEDGE.amenities}\n${OFFLINE_KNOWLEDGE.policies}\n${OFFLINE_KNOWLEDGE.classes}\n${OFFLINE_KNOWLEDGE.staff}\n\n${MEMBER_HOURS}\n\nFor exact membership, timing, or location details, the website contact section is the safest source.`;
   }
   if (
     text.includes("squat") ||

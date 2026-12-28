@@ -48,6 +48,8 @@ const MORNING_CLOSE = 12 * 60;
 const EVENING_OPEN = 16 * 60;
 const EVENING_CLOSE = 22 * 60;
 
+export const MEMBER_HOURS = "Mon–Sat: 6 AM–12 PM and 4 PM–10 PM. Sunday: 6 AM–12 PM only (IST).";
+
 export function getGymStatus(now: Date): GymStatus {
   const { day, minutes } = istClock(now);
   const morning = minutes >= MORNING_OPEN && minutes < MORNING_CLOSE;
