@@ -52,3 +52,23 @@ describe("getOfflineReply", () => {
     }
   });
 });
+
+describe("offline membership policies", () => {
+  it.each([
+    ["Transfer Fee", "₹1,500–₹2,000"],
+    ["Can I transfer my membership?", "₹1,500–₹2,000"],
+    ["Membership transfer", "₹1,500–₹2,000"],
+    ["Referral Reward", "1 month extension"],
+    ["Is there a referral program?", "1 month extension"],
+  ])("answers %s without requiring the gym name", (question, detail) => {
+    const reply = getOfflineReply(question);
+    expect(reply).toContain(detail);
+    expect(reply).not.toContain("calorie deficit");
+  });
+
+  it("keeps unrelated transfer questions in the training category", () => {
+    const reply = getOfflineReply("Does a squat transfer to my deadlift?");
+    expect(reply).toContain("progressive overload");
+    expect(reply).not.toContain("Membership transfer fee");
+  });
+});

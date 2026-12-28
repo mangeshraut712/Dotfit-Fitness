@@ -23,7 +23,11 @@ const OFFLINE_KNOWLEDGE = {
 
 export function getOfflineReply(userText: string): string {
   const text = userText.toLowerCase();
-  if (text.includes("dotfit") || text.includes("gym timing") || text.includes("timings")) {
+  const membershipPolicy =
+    /\btransfer\s+(?:fees?|(?:(?:my|a|the)\s+)?membership)\b/.test(text) ||
+    /\bmembership\s+transfers?\b/.test(text) ||
+    /\breferral\s+(?:rewards?|program(?:me)?|benefits?|bonus)\b/.test(text);
+  if (membershipPolicy || text.includes("dotfit") || text.includes("gym timing") || text.includes("timings")) {
     return `${OFFLINE_KNOWLEDGE.identity}\n\n${OFFLINE_KNOWLEDGE.gym}\n${OFFLINE_KNOWLEDGE.amenities}\n${OFFLINE_KNOWLEDGE.policies}\n${OFFLINE_KNOWLEDGE.classes}\n${OFFLINE_KNOWLEDGE.staff}\n\nFor exact membership, timing, or location details, the website contact section is the safest source.`;
   }
   if (
