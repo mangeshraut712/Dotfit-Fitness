@@ -63,7 +63,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import ChatWidget from "@/components/ChatWidget";
 import { computeBmi, type BmiResult } from "@/lib/bmi";
 import { bmiScaleGradient, bmiScalePercent } from "@/lib/bmi-scale";
@@ -735,7 +734,6 @@ const schedule = [
 
 /* ═══════════════════════════════════════════════════════════════════════════ */
 export default function Home() {
-  const { toast } = useToast();
   const [isScrolled, setIsScrolled] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -929,13 +927,12 @@ export default function Home() {
         setHandoffUrl(whatsappHandoffUrl(values));
         return;
       }
-      toast({
-        title: "Submission failed",
-        description:
+      form.setError("root.server", {
+        type: "server",
+        message:
           err instanceof Error && err.message
             ? err.message
             : "Please call +91 95272 37213 directly.",
-        variant: "destructive",
       });
     }
   }
@@ -3712,6 +3709,12 @@ export default function Home() {
                       </FormItem>
                     )}
                   />
+                  {form.formState.errors.root?.server?.message && (
+                    <div role="alert" className="border-l-4 border-red-600 bg-red-50 p-3 text-sm text-red-900">
+                      <p className="font-bold">Submission failed</p>
+                      <p>{form.formState.errors.root.server.message}</p>
+                    </div>
+                  )}
                   <Button
                     type="submit"
                     className="w-full h-14 bg-primary hover:bg-primary/90 text-white rounded-none uppercase tracking-widest font-black text-sm shadow-lg shadow-primary/20"
