@@ -21,4 +21,9 @@ describe("whatsappNumber", () => {
   it("does not prefix 91 to a + number that happens to have 10 digits", () => {
     expect(whatsappNumber("+65 8123 4567")).toBe("6581234567");
   });
+
+  it("routes an international 00 prefix like the equivalent plus prefix", () => {
+    expect(whatsappNumber("0065 8123 4567")).toBe("6581234567");
+    expect(whatsappNumber("00 65 8123 4567")).toBe(whatsappNumber("+65 8123 4567"));
+  });
 });
