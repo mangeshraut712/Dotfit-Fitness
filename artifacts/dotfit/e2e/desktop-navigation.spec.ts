@@ -36,7 +36,19 @@ test("the guide trial link starts keyboard navigation at the contact form", asyn
   await page.goto("/guide");
   await page.getByRole("link", { name: "Start Free Trial", exact: true }).press("Enter");
   await expect(page.locator("#contact h2")).toBeFocused();
+  await expect(page.locator("#contact").getByRole("combobox")).toContainText("Free Trial");
   const allControls = browserName === "webkit" && process.platform === "darwin";
   await page.keyboard.press(allControls ? "Alt+Tab" : "Tab");
   await expect(page.getByPlaceholder("Your Full Name")).toBeFocused();
+});
+
+test("the general Start Now link leaves the inquiry plan open", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await page.route("**/*", route =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  await page.addInitScript(() => sessionStorage.setItem("df_popup", "1"));
+  await page.goto("/guide");
+  await page.getByRole("link", { name: "Start Now" }).click();
+  await expect(page.locator("#contact").getByRole("combobox")).toContainText("Select a plan or inquiry");
 });
