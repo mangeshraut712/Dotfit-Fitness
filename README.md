@@ -49,7 +49,7 @@ Framed captures of the live site (current UI).
 - Premium landing page with strong conversion-focused design
 - Trial and membership requests are saved in PostgreSQL. While a request is sending, the form fields and plan buttons are disabled to keep the selected plan consistent with the request. Before submission, the contact form’s WhatsApp link asks about the selected plan. After a successful submission, it follows up on the saved request. Neither link includes contact details. If you stay with the form, focus moves to the result heading after any timed offer closes. Returning to the form puts focus on Full Name. Both moves respect an open navigation menu or coach panel, a change of focus, or scrolling away from the contact section.
 - AI Health & Fitness Coach with streaming + offline fallback
-- Lead management dashboard for gym staff (CSV exports use the browser-local date in the filename)
+- Lead management dashboard for gym staff. Search phone numbers with or without separators. CSV exports use the browser-local date in the filename.
   - CSV export pauses while a status change is saving. A pending change can move leads into or out of the filtered list.
   - A status button accepts one change at a time. Release Enter before pressing it again to advance another step. When a keyboard action moves a lead out of the active filter, focus returns to that filter.
   - If a change cannot be confirmed, refresh to check the saved status before retrying. The warning clears when a later refresh returns that lead. A refresh already in progress when a save succeeds cannot overwrite that save.

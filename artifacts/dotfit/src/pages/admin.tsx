@@ -336,7 +336,10 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   );
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
+    // Only normalize phone-shaped searches. A plan like "1 Month" is text.
+    const compact = q.replace(/[()\s.-]/g, "");
+    const phoneQuery = /^\+?\d+$/.test(compact) ? compact : "";
     return contacts
       .filter(
         (c) =>
@@ -345,6 +348,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
           (!q ||
             c.name.toLowerCase().includes(q) ||
             c.phone.includes(q) ||
+            (phoneQuery && c.phone.replace(/[()\s.-]/g, "").includes(phoneQuery)) ||
             c.email.toLowerCase().includes(q) ||
             c.plan.toLowerCase().includes(q))
       )
