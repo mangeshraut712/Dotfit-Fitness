@@ -948,7 +948,6 @@ export default function Home() {
   return (
     <div
       className="min-h-screen bg-white text-gray-900 overflow-x-hidden selection:bg-primary selection:text-white"
-      id="main-content"
     >
       {/* ── Offer popup ────────────────────────────────────────────────── */}
       <AnimatePresence>
@@ -1009,7 +1008,7 @@ export default function Home() {
               className="h-11 w-11 md:h-12 md:w-12 object-contain drop-shadow-md"
             />
           </button>
-          <div className="hidden md:flex items-center gap-6 ml-auto" role="menubar">
+          <div className="hidden md:flex items-center gap-2 lg:gap-6 ml-auto" role="menubar">
             {[
               "About",
               "Classes",
@@ -1279,7 +1278,7 @@ export default function Home() {
                 5th floor  /  Baner  /  Since 2012
               </span>
             </motion.div>
-            <motion.h1 tabIndex={-1}
+            <motion.h1 id="main-content" tabIndex={-1}
               initial={{ opacity: 0, y: 40 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{
@@ -1287,7 +1286,7 @@ export default function Home() {
                 delay: 0.2,
                 ease: [0.21, 0.47, 0.32, 0.98],
               }}
-              className="text-6xl md:text-8xl lg:text-[108px] font-display font-black leading-[0.88] tracking-tighter mb-5 uppercase text-white"
+              className="scroll-mt-44 text-6xl md:text-8xl lg:text-[108px] font-display font-black leading-[0.88] tracking-tighter mb-5 uppercase text-white"
             >
               Strength.
               <br />
