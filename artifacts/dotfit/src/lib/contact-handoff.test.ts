@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { contactApiErrorMessage, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "./contact-handoff";
+import { contactApiErrorMessage, confirmsContact, whatsappFollowUpUrl, whatsappHandoffUrl, whatsappInquiryUrl } from "./contact-handoff";
+
+describe("contact confirmation", () => {
+  const request = {
+    name: "Test Member", phone: "9000000000", email: "member@example.org", plan: "3 Months", message: "",
+  };
+  const saved = { ...request, id: 17, status: "New", createdAt: "2026-01-01T12:00:00Z", message: null };
+
+  it("accepts the saved row with an empty note normalized to null", () => {
+    expect(confirmsContact(saved, request)).toBe(true);
+  });
+
+  it("rejects missing receipts and rows for another request", () => {
+    for (const body of [null, {}, { success: true }, { ...saved, id: 0 }, { ...saved, plan: "1 Year" },
+      { ...saved, phone: "9000000001" }, { ...saved, name: "Other Member" },
+      { ...saved, email: "other@example.org" }, { ...saved, message: "Other note" }]) {
+      expect(confirmsContact(body, request)).toBe(false);
+    }
+  });
+});
 
 describe("contact API errors", () => {
   it("prefers a field error over the generic message", () => {
