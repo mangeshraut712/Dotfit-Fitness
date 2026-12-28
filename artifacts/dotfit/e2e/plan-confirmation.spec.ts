@@ -186,3 +186,46 @@ for (const movedAway of [false, true]) {
     }
   });
 }
+
+test("an API rejection remains visible after the offer closes and clears on retry", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  const message = "Failed to save your request. Please try again.";
+  let attempts = 0;
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/*", route =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+  );
+  await page.route("**/api/contacts", async route => {
+    if (++attempts === 1) {
+      await pending;
+      return route.fulfill({ status: 500, json: { error: message } });
+    }
+    return route.fulfill({ status: 201, json: savedContact(route) });
+  });
+  await page.clock.install();
+  await page.goto("/");
+  const contact = page.locator("#contact");
+  await contact.getByLabel("Full Name").fill("Test Member");
+  await contact.getByLabel("Phone / WhatsApp").fill("9000000000");
+  await contact.getByLabel("Email").fill("member@example.com");
+  await contact.getByRole("combobox").click();
+  await page.getByRole("option", { name: "3 Months" }).click();
+  const submit = contact.getByRole("button", { name: /Submit/i });
+  await submit.click();
+  await expect.poll(() => attempts).toBe(1);
+  await page.clock.fastForward(21_000);
+  const close = page.getByRole("button", { name: "Close special offer" });
+  await expect(close).toBeVisible();
+  release();
+  await expect(page.getByText(message, { exact: true }).first()).toBeAttached();
+  await page.clock.fastForward(10_000);
+  await close.press("Escape");
+  await expect(close).toBeHidden();
+  await expect(contact.getByText(message)).toBeVisible();
+  await expect(contact.getByLabel("Full Name")).toHaveValue("Test Member");
+  await submit.press("Enter");
+  await expect(contact).toContainText("Request received for 3 Months");
+  await expect(page.getByText(message)).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
