@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
@@ -203,6 +203,7 @@ function PasswordGate({ onUnlock }: { onUnlock: (key: string) => void }) {
 /* ── Main dashboard ───────────────────────────────────────────────────── */
 function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => void }) {
   const queryClient = useQueryClient();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -314,7 +315,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
   return (
     <div className="club-desk min-h-screen bg-gray-50 text-gray-900">
       {/* Header */}
-      <header className="bg-gray-950 text-white px-6 py-4 flex items-center justify-between shadow-xl">
+      <header className="bg-gray-950 text-white px-4 sm:px-6 py-4 flex flex-wrap gap-3 items-center justify-between shadow-xl">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-primary flex items-center justify-center">
             <Dumbbell className="w-4 h-4 text-white" />
@@ -324,7 +325,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
             <div className="text-white/80 text-xs font-medium tracking-wide">Lead Dashboard</div>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <a href={import.meta.env.BASE_URL} className="text-xs font-medium text-white/80 hover:text-white transition-colors hidden sm:block">
             ← Back to Website
           </a>
@@ -385,15 +386,24 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-600" aria-hidden="true" />
             <label htmlFor="lead-search" className="sr-only">Search leads</label>
             <input
+              ref={searchRef}
               id="lead-search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by name, phone, email, or plan…"
-              className="w-full h-10 pl-9 pr-8 border border-gray-200 text-sm font-medium focus:outline-none focus:border-primary transition-colors"
+              className="w-full h-10 pl-9 pr-10 border border-gray-200 text-sm font-medium focus:outline-none focus:border-primary transition-colors"
             />
             {search && (
-              <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-600">
-                <X className="w-4 h-4" />
+              <button
+                type="button"
+                aria-label="Clear lead search"
+                onClick={() => {
+                  searchRef.current?.focus();
+                  setSearch("");
+                }}
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-10 grid place-items-center text-gray-600"
+              >
+                <X aria-hidden="true" className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -563,12 +573,12 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                 const isUpdating = updatingIds.has(c.id);
                 return (
                   <div key={c.id} className="p-4">
-                    <div className="flex items-start justify-between mb-2 gap-2">
+                    <div className="flex flex-wrap items-start justify-between mb-2 gap-2 [overflow-wrap:anywhere]">
                       <div>
                         <span className="font-bold text-gray-900">{c.name}</span>
                         <span className="text-gray-600 text-xs font-mono ml-2">#{c.id}</span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => void cycleStatus(c)}
@@ -585,7 +595,7 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
                       <a href={`tel:${c.phone}`} className="flex items-center gap-2 text-gray-600 font-medium">
                         <Phone className="w-3.5 h-3.5 text-primary" />{c.phone}
                       </a>
-                      <a href={`mailto:${c.email}`} className="flex items-center gap-2 text-gray-600 font-medium truncate">
+                      <a href={`mailto:${c.email}`} className="flex items-center gap-2 text-gray-600 font-medium [overflow-wrap:anywhere]">
                         <Mail className="w-3.5 h-3.5 text-primary" />{c.email}
                       </a>
                       <div className="flex items-center gap-2 mt-2">
