@@ -100,12 +100,6 @@ function timeAgo(iso: string) {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
-function isToday(iso: string) {
-  const d = new Date(iso);
-  const now = new Date();
-  return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-}
-
 function exportCSV(contacts: Contact[], overrides: Record<number, Status>) {
   const csv = leadsToCsv(
     contacts.map((contact) => ({
@@ -355,9 +349,11 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
       .sort((a, b) => compareLeads(a, b, sortKey, sortAsc));
   }, [contacts, search, planFilter, statusFilter, sortKey, sortAsc, statusOverrides]);
 
+  // A refresh can reuse the same contacts array after local midnight.
+  const today = new Date().toDateString();
   const todayCount = useMemo(
-    () => contacts.filter((c) => isToday(c.createdAt)).length,
-    [contacts]
+    () => contacts.filter((c) => new Date(c.createdAt).toDateString() === today).length,
+    [contacts, today]
   );
 
   function handleSort(key: SortKey) {
