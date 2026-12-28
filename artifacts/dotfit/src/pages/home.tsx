@@ -952,7 +952,7 @@ export default function Home() {
 
   const bookPlan = (plan: string, keyboardJump = false) => {
     setFormDone(false);
-    form.setValue("plan", plan);
+    form.setValue("plan", plan, { shouldValidate: true });
     setHandoffUrl(null);
     scrollTo("contact", keyboardJump);
   };
