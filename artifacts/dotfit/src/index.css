@@ -161,12 +161,28 @@ section.training-guide {background:#111410;border-bottom:6px solid #c0f95d;}
 }
 #dotfit-coach-panel > header + div { min-height: 4rem; }
 
+/* Text zoom grows the booking bar. Keep the toggle reachable above it. */
+@media (max-height: 28rem) {
+  button[aria-controls="dotfit-coach-panel"] {
+    bottom: calc(3.5rem + 16px);
+    right: 20px;
+    max-width: 56px;
+    max-height: 56px;
+  }
+}
+@media (width < 26rem) and (max-height: 28rem) {
+  #dotfit-coach-panel {
+    bottom: calc(3.5rem + 80px);
+    max-height: calc(100dvh - 3.5rem - 88px);
+  }
+}
+
 /* A short landscape viewport has room beside the coach toggle. */
 @media (min-width: 26rem) and (max-height: 28rem) {
   #dotfit-coach-panel {
-    inset: auto 6rem 5rem auto;
-    width: min(370px, 100vw - 7rem);
-    height: calc(100dvh - 6rem);
+    inset: auto 96px calc(3.5rem + 16px) auto;
+    width: min(370px, 100vw - 112px);
+    height: calc(100dvh - 3.5rem - 32px);
     max-height: none;
   }
 }
