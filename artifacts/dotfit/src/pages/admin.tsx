@@ -261,6 +261,11 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
     setStatusOverrides({});
   }, [adminKey]);
 
+  function refreshLeads() {
+    // Keep focus on Refresh without letting another Enter cancel the read.
+    if (!isFetching) void refetch({ cancelRefetch: false });
+  }
+
   async function cycleStatus(c: Contact, keyboard: boolean) {
     if (updatingIds.has(c.id)) return;
     // Filtering removes the row immediately. Move focus before it disappears.
@@ -387,7 +392,8 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
             ← Back to Website
           </a>
           <button
-            onClick={() => void refetch()}
+            onClick={refreshLeads}
+            aria-disabled={isFetching}
             className={`flex items-center gap-1.5 text-xs font-bold text-white/80 hover:text-white transition-colors px-3 py-1.5 border border-white/10 hover:border-white/30 ${isFetching ? "opacity-50 pointer-events-none" : ""}`}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
@@ -523,7 +529,9 @@ function Dashboard({ adminKey, onLogout }: { adminKey: string; onLogout: () => v
         ) : isError ? (
           <div className="bg-white border border-red-100 p-16 text-center shadow-sm">
             <p className="text-red-500 font-bold text-sm mb-2">Failed to load contacts</p>
-            <button onClick={() => void refetch()} className="text-xs font-black text-primary hover:underline">Try again</button>
+            <button onClick={refreshLeads} aria-disabled={isFetching} className="text-xs font-black text-primary hover:underline">
+              Try again
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-white border border-gray-100 p-16 text-center shadow-sm">
