@@ -60,6 +60,10 @@ describe("offline membership policies", () => {
     ["Membership transfer", "₹1,500–₹2,000"],
     ["Referral Reward", "1 month extension"],
     ["Is there a referral program?", "1 month extension"],
+    ["What referral programs are available?", "1 month extension"],
+    ["Do you offer referral programmes?", "1 month extension"],
+    ["What is the referral bonus?", "1 month extension"],
+    ["Are there referral bonuses?", "1 month extension"],
   ])("answers %s without requiring the gym name", (question, detail) => {
     const reply = getOfflineReply(question);
     expect(reply).toContain(detail);

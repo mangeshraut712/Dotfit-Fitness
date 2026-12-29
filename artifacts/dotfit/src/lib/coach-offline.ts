@@ -28,7 +28,7 @@ export function getOfflineReply(userText: string): string {
   const membershipPolicy =
     /\btransfer\s+(?:fees?|(?:(?:my|a|the)\s+)?membership)\b/.test(text) ||
     /\bmembership\s+transfers?\b/.test(text) ||
-    /\breferral\s+(?:rewards?|program(?:me)?|benefits?|bonus)\b/.test(text);
+    /\breferral\s+(?:rewards?|program(?:me)?s?|benefits?|bonus(?:es)?)\b/.test(text);
   const asksHours =
     /\b(?:opening|closing|business|operating|gym|sunday|weekend) hours?\b/.test(text) ||
     /\b(?:gym|dotfit|are you) (?:opens?|closes?|closed)\b/.test(text) ||
